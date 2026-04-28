@@ -1,0 +1,538 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
+<style>
+    .location-manager {
+        padding: 20px;
+        background: #fff;
+        max-width: 1400px;
+        margin: 0 auto;
+        border-radius: 4px;
+    }
+
+    .stats-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        flex: 1;
+        min-width: 180px;
+        background: #f8f8f8;
+        border-radius: 4px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        text-align: center;
+    }
+
+    .stats-value {
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    
+    .stats-value.total { color: #447e9b; }
+    .stats-value.with-location { color: #447e9b; }
+    .stats-value.without-location { color: #447e9b; }
+    .stats-value.rate { color: #447e9b; }
+
+    .stats-label {
+        color: #666;
+        font-size: 13px;
+        font-weight: normal;
+    }
+    
+    .btn-container {
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #f9f9f9;
+        border-radius: 4px;
+        border: 1px solid #eee;
+    }
+    
+    .btn-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    
+    .selected-count {
+        background: #79aec8;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: normal;
+        display: inline-flex;
+        align-items: center;
+        margin-right: 15px;
+    }
+    
+    .selected-count i {
+        margin-right: 6px;
+    }
+    
+    .table-checkbox {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+
+    .location-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #ddd;
+        margin-bottom: 20px;
+        font-size: 13px;
+    }
+    
+    .location-table th {
+        background: #f5f5f5;
+        padding: 12px 15px;
+        text-align: left;
+        border: 1px solid #ddd;
+        color: #333;
+        font-weight: bold;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    
+    .location-table td {
+        padding: 12px 15px;
+        border: 1px solid #eee;
+        vertical-align: middle;
+        line-height: 1.4;
+    }
+    
+    .location-table tr:hover {
+        background: #f9f9f9;
+    }
+    
+    .coord-display {
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.4;
+        color: #666;
+    }
+    
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: normal;
+        display: inline-flex;
+        align-items: center;
+        background: #f0f0f0;
+        color: #666;
+        border: 1px solid #ddd;
+    }
+    
+    .status-badge i {
+        margin-right: 4px;
+        font-size: 10px;
+    }
+    
+    .action-btns {
+        white-space: nowrap;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    
+    .strategy-display {
+        font-size: 12px;
+        color: #666;
+        line-height: 1.4;
+        word-break: break-word;
+        margin-top: 4px;
+    }
+    
+    .virtual-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+    
+    .virtual-status i {
+        font-size: 12px;
+        color: #666;
+    }
+    
+    .batch-bar {
+        background: #f5f5f5;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 15px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    #selected-count {
+        color: #666;
+        font-weight: normal;
+        font-size: 13px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #666;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #ddd;
+        display: block;
+    }
+    
+    h1 {
+        margin-bottom: 20px;
+        color: #333;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+        font-size: 20px;
+        font-weight: bold;
+    }
+    
+    .default-btn {
+        background: #79aec8;
+        color: white;
+        border: 1px solid #609ab6;
+        padding: 8px 16px;
+        border-radius: 4px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        font-size: 13px;
+        font-weight: normal;
+        cursor: pointer;
+        transition: background-color 0.15s;
+        line-height: 1.5;
+    }
+    
+    .default-btn:hover {
+        background: #609ab6;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .default-btn i {
+        margin-right: 6px;
+        font-size: 12px;
+    }
+    
+    .default-btn.secondary {
+        background: #f5f5f5;
+        color: #333;
+        border: 1px solid #ccc;
+    }
+    
+    .default-btn.secondary:hover {
+        background: #e6e6e6;
+    }
+    
+    .default-btn.small {
+        padding: 5px 10px;
+        font-size: 12px;
+        min-width: auto;
+    }
+    
+    .status-bar {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f9f9f9;
+        border-radius: 4px;
+        border: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="location-manager">
+    <h1>自习室位置管理</h1>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stats-value total">{{ total_rooms }}</div>
+            <div class="stats-label">总自习室数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stats-value with-location">{{ rooms_with_location }}</div>
+            <div class="stats-label">已设置位置</div>
+        </div>
+        <div class="stat-card">
+            <div class="stats-value without-location">{{ rooms_without_location }}</div>
+            <div class="stats-label">未设置位置</div>
+        </div>
+        <div class="stat-card">
+            <div class="stats-value rate">{{ setup_rate|floatformat:1 }}%</div>
+            <div class="stats-label">位置设置率</div>
+        </div>
+    </div>
+
+    {% if selected_ids and selected_ids|length > 0 %}
+    <div class="batch-bar">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span class="selected-count">
+                <i class="fas fa-check-circle"></i> 已选择 {{ selected_ids|length }} 个自习室
+            </span>
+            <button onclick="goToBatchUpdate()" class="default-btn">
+                <i class="fas fa-edit"></i> 批量更新选中项
+            </button>
+            <button onclick="clearSelection()" class="default-btn secondary">
+                <i class="fas fa-times"></i> 清除选择
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="btn-container">
+        <div class="btn-group">
+            <button onclick="selectAll()" class="default-btn">
+                <i class="fas fa-check-double"></i> 全选
+            </button>
+            <button onclick="goToBatchUpdate()" class="default-btn">
+                <i class="fas fa-edit"></i> 批量更新位置
+            </button>
+            <a href="{% url 'admin:campus_studyroom_studyroom_changelist' %}" class="default-btn secondary">
+                <i class="fas fa-list-check"></i> 从列表批量选择
+            </a>
+            <a href="{% url 'admin:campus_studyroom_studyroom_changelist' %}" class="default-btn secondary">
+                <i class="fas fa-arrow-left"></i> 返回自习室列表
+            </a>
+        </div>
+    </div>
+
+    <div id="batch-form-container">
+        <table class="location-table">
+            <thead>
+                <tr>
+                    <th width="50px" style="text-align: center;">
+                        <input type="checkbox" id="select-all" class="table-checkbox"
+                               onclick="toggleSelectAll(this)" title="全选/取消全选">
+                    </th>
+                    <th width="22%">自习室名称</th>
+                    <th width="18%">坐标</th>
+                    <th width="12%">签到半径</th>
+                    <th width="25%">虚拟签到设置</th>
+                    <th width="18%">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for studyroom in studyrooms %}
+                <tr>
+                    <td style="text-align: center;">
+                        <input type="checkbox" name="selected" value="{{ studyroom.id }}" 
+                               class="table-checkbox" 
+                               {% if studyroom.id|stringformat:"s" in selected_ids %}checked{% endif %}
+                               onchange="updateSelectedCount()">
+                    </td>
+                    <td>
+                        <div style="font-weight: bold; margin-bottom: 4px;">{{ studyroom.name }}</div>
+                        <div style="color: #666; font-size: 12px;">{{ studyroom.location }}</div>
+                        {% if not studyroom.is_active %}
+                        <div style="color: #cc0000; font-size: 11px; margin-top: 3px;">
+                            <i class="fas fa-exclamation-circle"></i> 已停用
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if studyroom.latitude and studyroom.longitude %}
+                        <div class="coord-display">
+                            <div>北纬: {{ studyroom.latitude|floatformat:6 }}°</div>
+                            <div>东经: {{ studyroom.longitude|floatformat:6 }}°</div>
+                        </div>
+                        {% else %}
+                        <span class="status-badge">
+                            <i class="fas fa-times-circle"></i> 未设置坐标
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: center;">
+                        <div style="font-weight: bold; color: #333; font-size: 15px;">{{ studyroom.checkin_radius }}</div>
+                        <div style="color: #666; font-size: 11px;">米</div>
+                    </td>
+                    <td>
+                        {% if studyroom.allow_virtual_checkin %}
+                        <div class="virtual-status">
+                            <i class="fas fa-check-circle"></i>
+                            <span style="font-weight: normal;">允许虚拟签到</span>
+                        </div>
+                        <div class="strategy-display">
+                            <strong>策略：</strong>
+                            {% if studyroom.virtual_position_strategy == 'fixed_nearby' %}
+                            固定附近位置
+                            {% elif studyroom.virtual_position_strategy == 'random_nearby' %}
+                            随机附近位置
+                            {% elif studyroom.virtual_position_strategy == 'radius_offset' %}
+                            半径偏移位置
+                            {% elif studyroom.virtual_position_strategy == 'manual_input' %}
+                            手动输入位置
+                            {% else %}
+                            未设置策略
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="virtual-status">
+                            <i class="fas fa-times-circle"></i>
+                            <span>禁用虚拟签到</span>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="action-btns">
+                        <a href="{% url 'admin:update_studyroom_location' studyroom.id %}" 
+                           class="default-btn small" title="设置位置">
+                            <i class="fas fa-map-marker-alt"></i> 设置位置
+                        </a>
+                        <a href="{% url 'admin:campus_studyroom_studyroom_change' studyroom.id %}"
+                           class="default-btn small secondary" title="编辑详情">
+                            <i class="fas fa-edit"></i> 编辑详情
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p style="font-size: 14px; color: #999; margin: 10px 0;">暂无自习室数据</p>
+                            <p style="color: #666; font-size: 12px;">请先在自习室管理中添加自习室</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if studyrooms %}
+        <div class="status-bar">
+            <div>
+                <span id="selected-count">已选择 0 个项目</span>
+            </div>
+            <div>
+                <button onclick="clearSelection()" class="default-btn secondary">
+                    <i class="fas fa-times"></i> 清除选择
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+let selectedIds = [];
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlSelected = urlParams.getAll('selected');
+    selectedIds = urlSelected;
+    
+    updateCheckboxStates();
+    updateSelectedCount();
+
+    document.querySelectorAll('.table-checkbox[name="selected"]').forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectedCount);
+    });
+});
+
+function updateCheckboxStates() {
+    const checkboxes = document.querySelectorAll('.table-checkbox[name="selected"]');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectedIds.includes(checkbox.value);
+    });
+    
+    const selectAll = document.getElementById('select-all');
+    if (checkboxes.length > 0) {
+        const allChecked = selectedIds.length === checkboxes.length;
+        selectAll.checked = allChecked;
+        selectAll.indeterminate = selectedIds.length > 0 && selectedIds.length < checkboxes.length;
+    }
+}
+
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.table-checkbox[name="selected"]');
+    selectedIds = Array.from(checkboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+  
+    const countDisplay = document.getElementById('selected-count');
+    if (countDisplay) {
+        countDisplay.textContent = '已选择 ' + selectedIds.length + ' 个项目';
+    }
+}
+
+function selectAll() {
+    const checkboxes = document.querySelectorAll('.table-checkbox[name="selected"]');
+    selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    
+    checkboxes.forEach(cb => cb.checked = true);
+    const selectAll = document.getElementById('select-all');
+    selectAll.checked = true;
+    selectAll.indeterminate = false;
+    
+    updateSelectedCount();
+}
+
+function toggleSelectAll(checkbox) {
+    const checkboxes = document.querySelectorAll('.table-checkbox[name="selected"]');
+    if (checkbox.checked) {
+        selectedIds = Array.from(checkboxes).map(cb => cb.value);
+        checkboxes.forEach(cb => cb.checked = true);
+        checkbox.indeterminate = false;
+    } else {
+        selectedIds = [];
+        checkboxes.forEach(cb => cb.checked = false);
+        checkbox.indeterminate = false;
+    }
+    
+    updateSelectedCount();
+}
+
+function clearSelection() {
+    selectedIds = [];
+    
+    document.querySelectorAll('.table-checkbox[name="selected"]').forEach(cb => {
+        cb.checked = false;
+    });
+    
+    const selectAll = document.getElementById('select-all');
+    selectAll.checked = false;
+    selectAll.indeterminate = false;
+    
+    updateSelectedCount();
+    
+    window.location.href = "{% url 'admin:manage_locations' %}";
+}
+
+
+function goToBatchUpdate() {
+    if (selectedIds.length === 0) {
+        alert('请至少选择一个自习室');
+        return false;
+    }
+    
+    const baseUrl = "{% url 'admin:batch_update_locations' %}";
+    let params = [];
+    selectedIds.forEach(id => {
+        params.push('selected=' + encodeURIComponent(id));
+    });
+    
+    const url = baseUrl + (params.length > 0 ? '?' + params.join('&') : '');
+    window.location.href = url;
+    return false;
+}
+
+</script>
+{% endblock %}

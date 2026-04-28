@@ -1,0 +1,220 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}我的预约 - 校园自习室座位预约系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2 class="section-title">我的预约</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a href="{% url 'user_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> 返回
+        </a>
+        <div>
+            <a href="{% url 'studyroom_list' %}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus-circle"></i> 预约新座位
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>自习室</th>
+                    <th>座位</th>
+                    <th>日期</th>
+                    <th>时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                <tr>
+                    <td>
+                        <div class="fw-bold">{{ booking.study_room.name|default:"未知" }}</div>
+                        <small class="text-muted">{{ booking.study_room.location|default:""|truncatechars:10 }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-dark">{{ booking.seat.seat_number|default:"未知" }}</span>
+                    </td>
+                    <td>
+                        {{ booking.booking_date|date:"m-d" }}
+                    </td>
+                    <td>
+                        {{ booking.start_time|time:"H:i" }}-{{ booking.end_time|time:"H:i" }}
+                    </td>
+
+                    <td>
+                        {% if booking.status == 'reserved' %}
+                            <span class="badge bg-info">已预约</span>
+                        {% elif booking.status == 'in_use' %}
+                            <span class="badge bg-success">使用中</span>
+                        {% elif booking.status == 'completed' %}
+                            {% if booking.completion_reason == 'normal' %}
+                                <span class="badge bg-secondary">已完成</span>
+                            {% elif booking.completion_reason == 'no_show' %}
+                                <span class="badge bg-danger">预约未到</span>
+                            {% elif booking.completion_reason == 'temp_leave_timeout' %}
+                                <span class="badge bg-warning text-dark">暂离超时</span>
+                            {% elif booking.completion_reason == 'checkout_timeout' %}
+                                <span class="badge bg-warning text-dark">超时未签退</span>
+                            {% elif booking.completion_reason == 'early_checkout' %}
+                                <span class="badge bg-warning text-dark">早退</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已完成</span>
+                            {% endif %}
+                        {% elif booking.status == 'cancelled' %}
+                            <span class="badge bg-danger">已取消</span>
+                        {% elif booking.status == 'no_show' %}
+                            <span class="badge bg-danger">未签到</span>
+                        {% else %}
+                            <span class="badge bg-warning">{{ booking.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if booking.status == 'reserved' %}
+                        <form method="post" action="{% url 'cancel_booking' booking.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="button" class="btn btn-sm btn-outline-danger cancel-btn"
+                                data-room="{{ booking.study_room.name|escapejs }}"
+                                data-seat="{{ booking.seat.seat_number|escapejs }}"
+                                data-date="{{ booking.booking_date|date:'m-d' }}"
+                                data-time="{{ booking.start_time|time:'H:i' }}-{{ booking.end_time|time:'H:i' }}"
+                                title="取消预约">
+                                <i class="fas fa-times"></i> 取消
+                            </button>
+                        </form>
+                        {% elif booking.status == 'in_use' %}
+                        <form method="post" action="{% url 'check_out' booking.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="button" class="btn btn-sm btn-outline-warning checkout-btn" title="提前结束">
+                                <i class="fas fa-sign-out-alt"></i> 结束
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4">
+                        <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                        <p class="mb-3">暂无预约记录</p>
+                        <a href="{% url 'studyroom_list' %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-plus me-1"></i>去预约
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if bookings.has_other_pages %}
+    <div class="d-flex justify-content-end align-items-center mt-3">
+        <nav>
+            <ul class="pagination pagination-sm mb-0" style="list-style: none; padding-left: 0;">
+                {% if bookings.has_previous %}
+                <li class="page-item" style="display: inline-block;">
+                    <a class="page-link" href="?page={{ bookings.previous_page_number }}" title="上一页">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="page-item disabled" style="display: inline-block;">
+                    <span class="page-link">
+                        第{{ bookings.number }}页/共{{ bookings.paginator.num_pages }}页
+                    </span>
+                </li>
+
+                {% if bookings.has_next %}
+                <li class="page-item" style="display: inline-block;">
+                    <a class="page-link" href="?page={{ bookings.next_page_number }}" title="下一页">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.cancel-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const room = this.getAttribute('data-room');
+                const seat = this.getAttribute('data-seat');
+                const date = this.getAttribute('data-date');
+                const time = this.getAttribute('data-time');
+
+                const confirmMsg = `确定要取消这个预约吗？\n\n自习室：${room}\n座位：${seat}\n时间：${date} ${time}`;
+
+                if (confirm(confirmMsg)) {
+                    this.closest('form').submit();
+                }
+            });
+        });
+
+        document.querySelectorAll('.checkout-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                if (confirm('确定要提前结束使用吗？')) {
+                    this.closest('form').submit();
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    .table-sm th,
+    .table-sm td {
+        padding: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.25em 0.6em;
+    }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .btn-outline-danger {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    .btn-outline-danger:hover {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .btn-outline-warning {
+        border-color: #ffc107;
+        color: #ffc107;
+    }
+
+    .btn-outline-warning:hover {
+        background-color: #ffc107;
+        color: #212529;
+    }
+
+    [title] {
+        cursor: help;
+    }
+    
+    .badge {
+        margin-right: 0;
+    }
+</style>
+{% endblock %}

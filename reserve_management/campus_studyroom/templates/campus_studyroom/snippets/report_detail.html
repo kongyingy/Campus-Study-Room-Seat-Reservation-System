@@ -1,0 +1,188 @@
+{% load static %}
+
+<div class="card">
+    <div class="card-header {% if mode == 'view' %}bg-info{% else %}bg-primary{% endif %} text-white">
+        <h4 class="mb-0">
+            <i class="fas fa-flag"></i> 
+            {% if mode == 'view' %}举报详情{% else %}处理举报 #{{ report.id }}{% endif %}
+        </h4>
+    </div>
+    <div class="card-body">
+        <!-- 举报信息 -->
+        <div class="alert alert-info">
+            <h5><i class="fas fa-info-circle"></i> 举报信息</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>举报人：</strong> {{ report.reporter.username }}</p>
+                    <p><strong>被举报人：</strong> {{ report.offender.username }}</p>
+                    <p><strong>违规类型：</strong> 
+                        {% if report.violation_type == 'other' and report.custom_title %}
+                        <span class="badge bg-danger">其他违规（{{ report.custom_title }}）</span>
+                        {% else %}
+                        <span class="badge bg-danger">{{ report.get_violation_type_display }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>举报时间：</strong> {{ report.created_at|date:"Y-m-d H:i:s" }}</p>
+                    <p><strong>状态：</strong>
+                        {% if report.status == 'pending' %}
+                        <span class="badge bg-warning">待处理</span>
+                        {% elif report.status == 'verified' %}
+                        <span class="badge bg-success">已核实</span>
+                        {% elif report.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <p><strong>扣分规则：</strong>
+                {% if report.violation_type == 'no_show' %}
+                扣除10分，举报人+5分
+                {% elif report.violation_type == 'damage' %}
+                扣除20分，举报人+5分
+                {% elif report.violation_type == 'other' %}
+                扣除5分，举报人+5分
+                {% else %}
+                扣除{{ report.points_deducted|default:"5" }}分，举报人+5分
+                {% endif %}
+            </p>
+            <p><strong>描述：</strong> {{ report.description }}</p>
+            {% if report.evidence %}
+                <p><strong>证据：</strong> <a href="{{ report.evidence.url }}" target="_blank" class="btn btn-sm btn-outline-primary">查看证据</a></p>
+            {% endif %}
+        </div>
+
+        <!-- 预约信息 -->
+        <div class="alert alert-secondary">
+            <h5><i class="fas fa-calendar-alt"></i> 预约信息</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>自习室：</strong> {{ report.booking.study_room.name }}</p>
+                    <p><strong>座位号：</strong> {{ report.booking.seat.seat_number }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>预约日期：</strong> {{ report.booking.booking_date|date:"Y-m-d" }}</p>
+                    <p><strong>预约时间：</strong> {{ report.booking.start_time|time:"H:i" }} - {{ report.booking.end_time|time:"H:i" }}</p>
+                </div>
+            </div>
+            <p><strong>当前状态：</strong> 
+                {% if report.booking.status == 'reserved' %}
+                    <span class="badge bg-warning">已预约</span>
+                {% elif report.booking.status == 'in_use' %}
+                    <span class="badge bg-success">使用中</span>
+                {% elif report.booking.status == 'temp_leave' %}
+                    <span class="badge bg-info">暂离中</span>
+                {% elif report.booking.status == 'completed' %}
+                    <span class="badge bg-secondary">已完成</span>
+                {% elif report.booking.status == 'cancelled' %}
+                    <span class="badge bg-secondary">已取消</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- 处理结果信息（仅查看模式显示） -->
+        {% if mode == 'view' and report.status != 'pending' %}
+        <div class="alert alert-light border">
+            <h5><i class="fas fa-gavel"></i> 处理结果</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>处理结果：</strong> 
+                        {% if report.status == 'verified' %}
+                        <span class="badge bg-success">已核实</span>
+                        {% elif report.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>处理人：</strong> {{ report.processed_by.username|default:"系统" }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>处理时间：</strong> {{ report.processed_at|date:"Y-m-d H:i:s"|default:"-" }}</p>
+                    <p><strong>扣除积分：</strong> 
+                        {% if report.status == 'verified' %}
+                            {% if report.violation_type == 'no_show' %}-10分
+                            {% elif report.violation_type == 'damage' %}-20分
+                            {% elif report.violation_type == 'other' %}-5分
+                            {% else %}-{{ report.points_deducted }}分
+                            {% endif %}
+                        {% else %}
+                        0分
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <p><strong>处理备注：</strong> {{ report.admin_notes|default:"无" }}</p>
+        </div>
+        {% endif %}
+
+        <!-- 处理表单（仅处理模式显示） -->
+        {% if mode == 'process' and report.status == 'pending' %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-bold">现场核实</label>
+                <div class="border p-3 rounded">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="action" id="action_verify" value="verify" required>
+                        <label class="form-check-label text-success fw-bold" for="action_verify">
+                            <i class="fas fa-check-circle"></i> 确认违规
+                        </label>
+                        <div class="text-muted ms-4">
+                            确认举报属实，扣除违规人
+                            {% if report.violation_type == 'no_show' %}10
+                            {% elif report.violation_type == 'damage' %}20
+                            {% elif report.violation_type == 'other' %}5
+                            {% else %}5
+                            {% endif %}分，奖励举报人5分
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="action" id="action_reject" value="reject" required>
+                        <label class="form-check-label text-danger fw-bold" for="action_reject">
+                            <i class="fas fa-times-circle"></i> 驳回举报
+                        </label>
+                        <div class="text-muted ms-4">
+                            举报不属实，不做处理
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="admin_notes" class="form-label">处理备注</label>
+                <textarea class="form-control" id="admin_notes" name="admin_notes" rows="3" placeholder="可选，填写处理说明供用户查看"></textarea>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="{% url 'pending_reports' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回列表
+                </a>
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <i class="fas fa-check"></i> 提交处理
+                </button>
+            </div>
+        </form>
+        {% endif %}
+
+        <!-- 查看模式的返回按钮 -->
+        {% if mode == 'view' %}
+        <div class="d-flex justify-content-center mt-3">
+            <a href="{% url 'processed_reports' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> 返回列表
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    {% if mode == 'process' %}
+    document.getElementById('submitBtn')?.addEventListener('click', function(e) {
+        var checked = document.querySelector('input[name="action"]:checked');
+        if (!checked) {
+            e.preventDefault();
+            alert('请选择处理结果');
+        }
+    });
+    {% endif %}
+</script>

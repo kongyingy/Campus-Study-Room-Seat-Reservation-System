@@ -1,0 +1,81 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> 清空所有座位 - {{ studyroom.name }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <h5><i class="fas fa-trash-alt"></i> 危险操作警告</h5>
+                        <p>您即将清空自习室 <strong class="text-danger">{{ studyroom.name }}</strong> 的所有座位。</p>
+                        <p><strong>当前座位数：</strong> {{ seat_count }} 个</p>
+                        <hr>
+                        <p class="text-danger"><strong>⚠️ 此操作不可恢复！</strong></p>
+                        <ul>
+                            <li>所有座位数据将被永久删除</li>
+                            <li>与该自习室相关的预约记录将受影响</li>
+                            <li>建议在清空前先备份数据</li>
+                        </ul>
+                    </div>
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-danger">
+                                <strong>请输入自习室名称以确认操作：</strong>
+                            </label>
+                            <input type="text" class="form-control" name="confirm_name" 
+                                   placeholder="请输入 {{ studyroom.name }}" required>
+                            <small class="form-text text-muted">
+                                请输入完整的自习室名称：{{ studyroom.name }}
+                            </small>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="confirm_checkbox" required>
+                            <label class="form-check-label text-danger" for="confirm_checkbox">
+                                我已知晓此操作不可恢复，确认清空所有座位
+                            </label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger" id="submitBtn" disabled>
+                                <i class="fas fa-trash"></i> 确认清空所有座位
+                            </button>
+                            <a href="/admin/campus_studyroom/studyroom/" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> 取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const confirmInput = document.querySelector('input[name="confirm_name"]');
+        const confirmCheckbox = document.getElementById('confirm_checkbox');
+        const submitBtn = document.getElementById('submitBtn');
+        const studyroomName = "{{ studyroom.name }}";
+
+        function checkForm() {
+            const nameMatch = confirmInput.value === studyroomName;
+            const checkboxChecked = confirmCheckbox.checked;
+            submitBtn.disabled = !(nameMatch && checkboxChecked);
+        }
+
+        confirmInput.addEventListener('input', checkForm);
+        confirmCheckbox.addEventListener('change', checkForm);
+    });
+</script>
+{% endblock %}

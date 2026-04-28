@@ -1,0 +1,522 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}实时座位状态 - {{ studyroom.name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a href="{% url 'studyroom_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回自习室列表
+                </a>
+                <a href="{% url 'select_seat' studyroom.id %}" class="btn btn-primary ms-2">
+                    <i class="fas fa-calendar-plus"></i> 预约座位
+                </a>
+                <button onclick="forceRefresh()" class="btn btn-warning ms-2">
+                    <i class="fas fa-sync-alt"></i> 强制刷新
+                </button>
+            </div>
+            <div class="text-end">
+                <h4 class="mb-0">{{ studyroom.name }}</h4>
+                <small class="text-muted">{{ studyroom.location }}</small>
+                <div><small class="text-muted" id="current-time-display">{{ now|date:"Y-m-d H:i:s" }}</small></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0">
+                <i class="fas fa-chair"></i> 实时座位状态
+                <small class="float-end" id="refresh-timer">自动刷新中 (30秒)</small>
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <!-- 统计卡片 -->
+            <div style="display: flex; gap: 15px; margin-bottom: 25px;">
+                <div style="flex: 1; background-color: #28a745; color: white; border-radius: 8px; text-align: center; padding: 12px;">
+                    <h2 style="margin: 0; font-size: 2rem;">{{ available_count }}</h2>
+                    <small>空位</small>
+                </div>
+                <div style="flex: 1; background-color: #dc3545; color: white; border-radius: 8px; text-align: center; padding: 12px;">
+                    <h2 style="margin: 0; font-size: 2rem;">{{ occupied_count }}</h2>
+                    <small>使用中</small>
+                </div>
+                <div style="flex: 1; background-color: #ffc107; color: #212529; border-radius: 8px; text-align: center; padding: 12px;">
+                    <h2 style="margin: 0; font-size: 2rem;">{{ temp_leave_count|default:"0" }}</h2>
+                    <small>暂离</small>
+                </div>
+                <div style="flex: 1; background-color: #6c757d; color: white; border-radius: 8px; text-align: center; padding: 12px;">
+                    <h2 style="margin: 0; font-size: 2rem;">{{ maintenance_count }}</h2>
+                    <small>维修中</small>
+                </div>
+            </div>
+
+            <!-- 教室布局 -->
+            <div class="classroom-layout">
+                <div class="windows-side">
+                    <div class="windows-container">
+                        <div class="window-title">
+                            <div class="window-chinese">
+                                <span class="window-char">窗</span>
+                                <span class="window-char">户</span>
+                                <span class="window-char">区</span>
+                                <span class="window-char">域</span>
+                            </div>
+                            <i class="fas fa-window-maximize window-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="seating-area">
+                    <div class="seat-map">
+                        {% if seats %}
+                        {% regroup seats by row as seat_rows %}
+                        {% for row in seat_rows %}
+                        <div class="seat-row mb-3">
+                            <div class="seat-row-content">
+                                <div class="row-seats-container">
+                                    <div class="row-label-container">
+                                        <span class="badge bg-secondary p-2 row-label-text">第{{ row.grouper }}排</span>
+                                    </div>
+                                    <div class="seats-row">
+                                        {% for seat in row.list %}
+                                        {% if seat.column == 4 %}
+                                        <div class="aisle">
+                                            <div class="aisle-content">
+                                                <i class="fas fa-walking"></i>
+                                                <div class="small">过道</div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        <div class="seat">
+                                            {% if seat.status == 'available' %}
+                                                <div class="seat-btn available" title="空位">
+                                                    <div class="seat-number">{{ seat.seat_number }}</div>
+                                                    <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                                                </div>
+                                            {% elif seat.status == 'occupied' %}
+                                                <div class="seat-btn occupied" title="使用中">
+                                                    <div class="seat-number">{{ seat.seat_number }}</div>
+                                                    <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                                                    <div class="small user-name">{{ seat.current_user|default:"使用中" }}</div>
+                                                </div>
+                                            {% elif seat.status == 'temp_leave' %}
+                                                <div class="seat-btn temp-leave" title="暂离中">
+                                                    <div class="seat-number">{{ seat.seat_number }}</div>
+                                                    <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                                                    <div class="small user-name">{{ seat.current_user|default:"暂离中" }}</div>
+                                                </div>
+                                            {% elif seat.status == 'maintenance' %}
+                                                <div class="seat-btn maintenance" title="维修中">
+                                                    <div class="seat-number"><i class="fas fa-tools"></i></div>
+                                                    <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-chair fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">暂无座位信息</h4>
+                            <p class="text-muted">请联系管理员添加座位</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="wall-side">
+                    <div class="wall-container">
+                        <div class="wall-title">
+                            <div class="wall-chinese">
+                                <span class="wall-char">墙</span>
+                                <span class="wall-char">面</span>
+                                <span class="wall-char">区</span>
+                                <span class="wall-char">域</span>
+                            </div>
+                            <i class="fas fa-wall wall-icon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图例 -->
+            <div class="legend mt-4 p-3" style="background-color: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
+                <h6 class="mb-2 text-center"><i class="fas fa-key"></i> 座位状态图例</h6>
+                <div style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 30px; height: 30px; background-color: #28a745; border-radius: 6px;"></div>
+                        <span>空位</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 30px; height: 30px; background-color: #dc3545; border-radius: 6px;"></div>
+                        <span>使用中</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 30px; height: 30px; background-color: #ffc107; border-radius: 6px;"></div>
+                        <span>暂离</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 30px; height: 30px; background-color: #6c757d; border-radius: 6px;"></div>
+                        <span>维修中</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 当前使用详情 -->
+            <div class="mt-4">
+                <h5><i class="fas fa-users"></i> 当前使用详情</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>座位号</th>
+                                <th>使用者</th>
+                                <th>预约时间</th>
+                                <th>结束时间</th>
+                                <th>状态</th>
+                             </thead>
+                        <tbody>
+                            {% for usage in current_usage %}
+                            <tr>
+                                <td><strong>{{ usage.seat.seat_number }}</strong></td>
+                                <td>{{ usage.user.username }}</td>
+                                <td>{{ usage.start_time|time:"H:i" }}</td>
+                                <td>{{ usage.end_time|time:"H:i" }}</td>
+                                <td>
+                                    {% if usage.status == 'in_use' %}
+                                        <span class="badge bg-danger">使用中</span>
+                                    {% elif usage.status == 'temp_leave' %}
+                                        <span class="badge bg-warning">暂离中</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">暂无使用中的座位</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-info-circle"></i> 自习室信息</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-clock"></i> 开放时间: {{ studyroom.open_time|time:"H:i" }} - {{ studyroom.close_time|time:"H:i" }}</li>
+                        <li><i class="fas fa-chair"></i> 总座位数: {{ seats|length }}</li>
+                    </ul>
+                </div>
+                <div class="col-md-6 text-end">
+                    <small class="text-muted">页面每30秒自动刷新</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .classroom-layout {
+        display: flex;
+        margin: 20px 0;
+        min-height: 500px;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: #fff;
+    }
+
+    .windows-side {
+        width: 80px;
+        background-color: #e8f4fd;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px 5px;
+        border-right: 2px solid #90caf9;
+    }
+
+    .windows-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: center;
+    }
+
+    .window-title {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .window-chinese {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .window-char {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #1976d2;
+        line-height: 1.5;
+    }
+
+    .window-icon {
+        font-size: 1.8em;
+        color: #1976d2;
+        opacity: 0.8;
+    }
+
+    .seating-area {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        max-height: 500px;
+        background-color: #fff;
+    }
+
+    .wall-side {
+        width: 80px;
+        background-color: #f5f5f5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px 5px;
+    }
+
+    .wall-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: center;
+    }
+
+    .wall-title {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .wall-chinese {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .wall-char {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #616161;
+        line-height: 1.5;
+    }
+
+    .wall-icon {
+        font-size: 1.8em;
+        color: #757575;
+        opacity: 0.8;
+    }
+
+    .seat-row {
+        margin-bottom: 25px;
+    }
+
+    .row-seats-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .row-label-container {
+        flex-shrink: 0;
+        width: 80px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .row-label-text {
+        font-size: 1em;
+        padding: 8px 12px;
+    }
+
+    .seats-row {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 10px 0;
+        min-height: 80px;
+    }
+
+    .seat {
+        margin: 0 5px;
+        flex-shrink: 0;
+    }
+
+    .seat-btn {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        font-weight: bold;
+    }
+
+    /* 空位 - 绿色 */
+    .seat-btn.available {
+        background-color: #28a745;
+        border-color: #1e7e34;
+        color: white;
+    }
+
+    /* 使用中 - 红色 */
+    .seat-btn.occupied {
+        background-color: #dc3545;
+        border-color: #bd2130;
+        color: white;
+    }
+
+    /* 暂离 - 黄色 */
+    .seat-btn.temp-leave {
+        background-color: #ffc107;
+        border-color: #e0a800;
+        color: #212529;
+    }
+
+    /* 维修中 - 灰色 */
+    .seat-btn.maintenance {
+        background-color: #6c757d;
+        border-color: #545b62;
+        color: white;
+    }
+
+    .seat-number {
+        font-size: 1.2em;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    .seat-position {
+        font-size: 0.7em;
+        opacity: 0.9;
+        line-height: 1;
+        margin-top: 2px;
+    }
+
+    .user-name {
+        font-size: 0.6em;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 60px;
+    }
+
+    .aisle {
+        margin: 0 10px;
+        flex-shrink: 0;
+    }
+
+    .aisle-content {
+        width: 60px;
+        height: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #dee2e6;
+        border-radius: 5px;
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .aisle-content i {
+        font-size: 1.2em;
+        margin-bottom: 3px;
+    }
+
+    .aisle-content .small {
+        font-size: 0.7em;
+    }
+
+    @media (max-width: 768px) {
+        .seat-btn {
+            width: 55px;
+            height: 55px;
+        }
+        .seat-number {
+            font-size: 1em;
+        }
+        .seat-position {
+            font-size: 0.6em;
+        }
+        .aisle-content {
+            width: 45px;
+            height: 55px;
+        }
+    }
+</style>
+
+<script>
+    let autoRefreshInterval;
+    let countdown = 30;
+    
+    function updateCountdown() {
+        const timerElement = document.getElementById('refresh-timer');
+        if (timerElement) {
+            timerElement.innerHTML = `自动刷新中 (${countdown}秒)`;
+        }
+        countdown--;
+        if (countdown < 0) {
+            countdown = 30;
+        }
+    }
+    
+    function startAutoRefresh() {
+        setInterval(updateCountdown, 1000);
+        autoRefreshInterval = setInterval(function() {
+            location.reload();
+        }, 30000);
+    }
+    
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+        }
+    }
+    
+    function forceRefresh() {
+        location.reload(true);
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        startAutoRefresh();
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+    });
+</script>
+{% endblock %}

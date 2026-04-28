@@ -1,0 +1,77 @@
+<!-- 个人信息卡片 -->
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-user"></i> 个人信息</h5>
+    </div>
+    <div class="card-body">
+        <p><strong><i class="fas fa-user-circle"></i> 用户名：</strong> {{ user.username }}</p>
+        <p><strong><i class="fas fa-envelope"></i> 邮箱：</strong> {{ user.email }}</p>
+        <p><strong><i class="fas fa-user-tag"></i> 身份：</strong>
+            {% if user.userprofile.role == 'student' %}
+            <span class="badge bg-info">学生</span>
+            {% elif user.userprofile.role == 'volunteer' %}
+            <span class="badge" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">志愿者</span>
+            {% elif user.userprofile.role == 'admin' %}
+            <span class="badge" style="background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);">管理员</span>
+            {% elif user.userprofile.role == 'super_admin' %}
+            <span class="badge" style="background: linear-gradient(135deg, #c0392b 0%, #962d22 100%);">超级管理员</span>
+            {% endif %}
+        </p>
+        <p><strong><i class="fas fa-check-circle"></i> 状态：</strong>
+            {% if user.userprofile.approved %}
+            <span class="badge bg-success">已激活</span>
+            {% else %}
+            <span class="badge bg-warning">待激活</span>
+            {% endif %}
+        </p>
+        <hr>
+        <!-- 信用分显示区域 -->
+        <div class="text-center mb-3">
+            <div class="credit-badge 
+                {% if user.userprofile.credit_score >= 80 %}credit-high
+                {% elif user.userprofile.credit_score >= 60 %}credit-medium
+                {% else %}credit-low{% endif %}">
+                <i class="fas fa-star"></i> 信用分：{{ user.userprofile.credit_score }}
+            </div>
+            <small class="text-muted d-block mt-2">
+                初始100分，违规将扣除信用分
+            </small>
+        </div>
+        <div class="d-grid gap-2">
+            <a href="{% url 'user_profile' %}" class="btn btn-outline-primary">
+                <i class="fas fa-edit"></i> 编辑个人资料
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 信用分徽章样式 */
+    .credit-badge {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-size: 1.2em;
+        padding: 0.5em 1em;
+        border-radius: 50px;
+        display: inline-block;
+        font-weight: 600;
+        box-shadow: 0 4px 6px rgba(102, 126, 234, 0.4);
+    }
+
+    .credit-low {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .credit-medium {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    .credit-high {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    }
+
+    .badge {
+        font-size: 0.8em;
+        padding: 0.4em 0.8em;
+    }
+</style>

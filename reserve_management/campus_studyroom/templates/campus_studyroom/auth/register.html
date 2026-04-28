@@ -1,0 +1,93 @@
+<!-- templates/campus_studyroom/auth/register.html -->
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}用户注册 - 校园自习室座位预约系统{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 30px auto;">
+    <div class="card" style="text-align: center;">
+        <h2 style="margin-bottom: 20px; color: var(--primary-color);">用户注册</h2>
+
+        {% if form.errors %}
+        <div class="message-error" style="margin-bottom: 20px; text-align: left;">
+            <p>请修正以下错误：</p>
+            <ul>
+                {% for field, errors in form.errors.items %}
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="post" style="text-align: left;">
+            {% csrf_token %}
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">用户名 *</label>
+                {{ form.username }}
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">学号 *</label>
+                {{ form.student_id }}
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">邮箱 *</label>
+                {{ form.email }}
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">学校 *</label>
+                {{ form.school }}
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">密码 *</label>
+                    {{ form.password1 }}
+                </div>
+
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">确认密码 *</label>
+                    {{ form.password2 }}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+                <i class="fas fa-user-plus"></i> 注册
+            </button>
+        </form>
+
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+            <p style="color: #666; font-size: 0.9rem;">
+                已有账号？<a href="{% url 'user_login' %}" style="color: var(--primary-color);">立即登录</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 确保表单控件样式一致 */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+        box-sizing: border-box;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="password"]:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+</style>
+{% endblock %}

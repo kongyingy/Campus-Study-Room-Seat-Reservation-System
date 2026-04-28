@@ -1,0 +1,37 @@
+<form method="post">
+    {% csrf_token %}
+    
+    <div class="mb-4">
+        <label class="form-label fw-bold">处理结果</label>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="action" id="verify" value="verify" checked>
+            <label class="form-check-label" for="verify">
+                <span class="text-success fw-bold">✅ 确认违规</span>
+                <p class="text-muted small mb-0">确认举报属实，扣除违规人20分</p>
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="action" id="reject" value="reject">
+            <label class="form-check-label" for="reject">
+                <span class="text-danger fw-bold">❌ 驳回举报</span>
+                <p class="text-muted small mb-0">举报不属实，不做处理</p>
+            </label>
+        </div>
+    </div>
+    
+    <div class="mb-4">
+        <label for="admin_notes" class="form-label fw-bold">处理备注</label>
+        <textarea class="form-control" id="admin_notes" name="admin_notes" rows="4" 
+                  placeholder="请输入处理说明..."></textarea>
+        <div class="form-text">可选，填写处理说明供用户查看</div>
+    </div>
+    
+    <div class="d-flex justify-content-end gap-2">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+            <i class="fas fa-times"></i> 取消
+        </a>
+        <button type="submit" class="btn btn-success">
+            <i class="fas fa-check"></i> 提交处理
+        </button>
+    </div>
+</form>

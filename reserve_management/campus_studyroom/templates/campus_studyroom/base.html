@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}校园自习室座位预约系统{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        :root {
+            --primary-color: #3498db;
+            --primary-dark: #2980b9;
+            --secondary-color: #2c3e50;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --border-color: #e0e0e0;
+            --volunteer-color: #9b59b6;
+            --admin-color: #e67e22;
+            --super-admin-color: #c0392b;
+        }
+
+        body {
+            background-color: #f5f7fb;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .message-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .message-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .message-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .message-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .navbar {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 0 20px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+
+        .logo h1 {
+            color: var(--primary-color);
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: #555;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            background-color: #f0f7ff;
+            color: var(--primary-color);
+        }
+
+        .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+
+        .role-student {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .role-volunteer {
+            background-color: var(--volunteer-color);
+            color: white;
+        }
+
+        .role-admin {
+            background-color: var(--admin-color);
+            color: white;
+        }
+
+        .role-super_admin {
+            background-color: var(--super-admin-color);
+            color: white;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .user-avatar {
+            min-width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0 12px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .user-avatar:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .user-avatar.volunteer {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        }
+
+        .user-avatar.admin {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+        }
+
+        .user-avatar.super_admin {
+            background: linear-gradient(135deg, #c0392b 0%, #962d22 100%);
+        }
+
+        .user-dropdown {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+            min-width: 220px;
+            display: none;
+            z-index: 1001;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 12px 20px;
+            display: block;
+            color: #333;
+            text-decoration: none;
+            transition: background 0.3s;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            margin-right: 10px;
+            color: var(--primary-color);
+        }
+
+        .main-container {
+            margin-top: 70px;
+            padding: 20px;
+            min-height: calc(100vh - 70px);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .btn i {
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background-color: #f8f9fa;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e9ecef;
+        }
+
+        .btn-volunteer {
+            background-color: var(--volunteer-color);
+            color: white;
+        }
+
+        .btn-volunteer:hover {
+            background-color: #8e44ad;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border-radius: 4px;
+            background-color: transparent;
+            color: #333333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .badge.bg-info {
+            color: #0066cc;
+            border-color: #cce5ff;
+        }
+
+        .badge.bg-success {
+            color: #2e7d32;
+            border-color: #c3e6cb;
+        }
+
+        .badge.bg-warning {
+            color: #e65100;
+            border-color: #ffeeba;
+        }
+
+        .badge.bg-danger {
+            color: #c62828;
+            border-color: #f5c6cb;
+        }
+
+        .badge.bg-secondary {
+            color: #666666;
+            border-color: #ddd;
+        }
+
+        @media (max-width: 992px) {
+            .nav-links {
+                gap: 10px;
+            }
+
+            .nav-link {
+                padding: 8px 10px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                height: auto;
+                padding: 15px;
+            }
+
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+                margin-top: 10px;
+            }
+
+            .main-container {
+                margin-top: 120px;
+            }
+
+            .user-info {
+                margin-top: 10px;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="logo">
+            <a href="{% url 'home' %}" style="text-decoration: none; color: inherit;">
+                <h1><i class="fas fa-door-open" style="margin-right: 8px;"></i>校园自习室预约系统</h1>
+            </a>
+        </div>
+
+        <div class="nav-links">
+            <a href="{% url 'home' %}" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                <i class="fas fa-home"></i> 首页
+            </a>
+            <a href="{% url 'studyroom_list' %}" class="nav-link">
+                <i class="fas fa-building"></i> 自习室
+            </a>
+
+            {% if user.is_authenticated %}
+                {% if user.userprofile.role == 'student' %}
+                    <a href="{% url 'student_dashboard' %}" class="nav-link">
+                        <i class="fas fa-tachometer-alt"></i> 我的仪表板
+                    </a>
+                    <a href="{% url 'report_center' %}" class="nav-link">
+                        <i class="fas fa-flag"></i> 举报中心
+                    </a>
+
+                {% elif user.userprofile.role == 'volunteer' %}
+                    <a href="{% url 'volunteer_dashboard' %}" class="nav-link">
+                        <i class="fas fa-hands-helping"></i> 志愿者仪表盘
+                    </a>
+                    <a href="{% url 'report_center' %}" class="nav-link">
+                        <i class="fas fa-flag"></i> 举报中心
+                    </a>
+                    <a href="{% url 'pending_reports' %}" class="nav-link">
+                        <i class="fas fa-clock"></i> 待处理举报
+                    </a>
+                    <a href="{% url 'volunteer_shifts' %}" class="nav-link">
+                        <i class="fas fa-calendar-alt"></i> 值班安排
+                    </a>
+
+                {% elif user.userprofile.role == 'admin' or user.userprofile.role == 'super_admin' %}
+                    <a href="{% url 'student_dashboard' %}" class="nav-link">
+                        <i class="fas fa-tachometer-alt"></i> 我的仪表板
+                    </a>
+                    <a href="{% url 'report_center' %}" class="nav-link">
+                        <i class="fas fa-flag"></i> 举报中心
+                    </a>
+                    <a href="{% url 'pending_reports' %}" class="nav-link">
+                        <i class="fas fa-clock"></i> 待处理举报
+                    </a>
+                    <a href="{% url 'admin:index' %}" class="nav-link" target="_blank">
+                        <i class="fas fa-cog"></i> 后台管理
+                    </a>                  
+                {% endif %}
+
+                <div class="user-info">
+                    <div class="user-dropdown" onclick="toggleDropdown()">
+                        <div class="user-avatar 
+                            {% if user.userprofile.role == 'volunteer' %}volunteer
+                            {% elif user.userprofile.role == 'admin' %}admin
+                            {% elif user.userprofile.role == 'super_admin' %}super_admin
+                            {% endif %}"
+                            title="{{ user.username }} ({{ user.userprofile.real_name|default:user.username }})">
+                            {{ user.userprofile.real_name|default:user.username }}
+                        </div>
+                        <div class="dropdown-menu" id="userDropdown">
+                            <div class="dropdown-item" style="cursor: default; background-color: #f8f9fa;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">
+                                        {{ user.username|first|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ user.userprofile.real_name|default:user.username }}</div>
+                                        <small class="text-muted">{{ user.userprofile.get_role_display }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+
+                            <a href="{% url 'profile_view' %}" class="dropdown-item">
+                                <i class="fas fa-user-circle"></i> 个人资料
+                            </a>
+
+                            <a href="{% url 'credit_logs' %}" class="dropdown-item">
+                                <i class="fas fa-coins"></i> 信用分记录
+                                <span style="float: right; font-weight: bold; color: var(--primary-color);">
+                                    {{ user.userprofile.credit_score }}
+                                </span>
+                            </a>
+
+                            {% if user.userprofile.role == 'student' %}
+                                <a href="{% url 'booking_list' %}" class="dropdown-item">
+                                    <i class="fas fa-calendar-alt"></i> 我的预约
+                                </a>
+                                <a href="{% url 'my_reports' %}" class="dropdown-item">
+                                    <i class="fas fa-flag"></i> 我的举报
+                                </a>
+                                <a href="{% url 'my_applications' %}" class="dropdown-item">
+                                    <i class="fas fa-file-alt"></i> 我的申请
+                                    {% if has_pending_application %}
+                                        <span class="badge bg-warning ms-2">审核中</span>
+                                    {% endif %}
+                                </a>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'volunteer' %}
+                                <a href="{% url 'pending_reports' %}" class="dropdown-item">
+                                    <i class="fas fa-clock"></i> 待处理举报
+                                </a>
+                                <a href="{% url 'my_reports' %}" class="dropdown-item">
+                                    <i class="fas fa-flag"></i> 我的举报
+                                </a>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'admin' or user.userprofile.role == 'super_admin' %}
+                                <a href="{% url 'checkin_records' %}" class="dropdown-item">
+                                    <i class="fas fa-history"></i> 签到记录
+                                </a>
+                                <a href="{% url 'pending_reports' %}" class="dropdown-item">
+                                    <i class="fas fa-list"></i> 举报管理
+                                </a>
+                            {% endif %}
+
+                            {% if user.userprofile.role == 'super_admin' %}
+                                <a href="{% url 'manage_users' %}" class="dropdown-item">
+                                    <i class="fas fa-users-cog"></i> 用户管理
+                                </a>
+                            {% endif %}
+
+                            <a href="{% url 'user_logout' %}" class="dropdown-item" style="color: var(--danger-color);">
+                                <i class="fas fa-sign-out-alt"></i> 退出登录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'user_login' %}" class="btn btn-primary">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </a>
+                <a href="{% url 'user_register' %}" class="btn btn-secondary">
+                    <i class="fas fa-user-plus"></i> 注册
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="container">
+            {% if messages %}
+                <div style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        {% if message.tags == 'success' %}
+                            <div class="message-success">
+                                <i class="fas fa-check-circle" style="margin-right: 8px;"></i> {{ message }}
+                            </div>
+                        {% elif message.tags == 'error' %}
+                            <div class="message-error">
+                                <i class="fas fa-exclamation-circle" style="margin-right: 8px;"></i> {{ message }}
+                            </div>
+                        {% elif message.tags == 'warning' %}
+                            <div class="message-warning">
+                                <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i> {{ message }}
+                            </div>
+                        {% else %}
+                            <div class="message-info">
+                                <i class="fas fa-info-circle" style="margin-right: 8px;"></i> {{ message }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script>
+        function toggleDropdown() {
+            var dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        window.onclick = function (event) {
+            if (!event.target.matches('.user-avatar') && !event.target.matches('.user-dropdown *')) {
+                var dropdowns = document.getElementsByClassName('dropdown-menu');
+                for (var i = 0; i < dropdowns.length; i++) {
+                    var openDropdown = dropdowns[i];
+                    if (openDropdown.classList.contains('show')) {
+                        openDropdown.classList.remove('show');
+                    }
+                }
+            }
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

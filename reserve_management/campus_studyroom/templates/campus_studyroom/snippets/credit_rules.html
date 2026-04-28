@@ -1,0 +1,186 @@
+<!-- 积分规则提示卡片 -->
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> 积分规则</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-danger">
+                            <i class="fas fa-minus-circle"></i> 
+                            <strong>预约未到</strong>
+                            <span class="badge bg-danger float-end">-10分</span>
+                            <div class="small text-muted mt-1">预约后半小时后未签到</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-warning">
+                            <i class="fas fa-hourglass-start"></i> 
+                            <strong>迟到</strong>
+                            <span class="badge bg-warning float-end">-2~-5分</span>
+                            <div class="small text-muted mt-1">按迟到时间梯度扣分<br>≤10分钟扣2分，≤20分钟扣3分，≤30分钟扣5分</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-warning">
+                            <i class="fas fa-hourglass-end"></i> 
+                            <strong>早退</strong>
+                            <span class="badge bg-warning float-end">-2~-5分</span>
+                            <div class="small text-muted mt-1">按早退时间梯度扣分<br>≤10分钟扣2分，≤20分钟扣3分，≤30分钟扣5分</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-warning">
+                            <i class="fas fa-hourglass-half"></i> 
+                            <strong>暂离超时</strong>
+                            <span class="badge bg-warning float-end">-3分</span>
+                            <div class="small text-muted mt-1">暂离超过30分钟未返回</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-warning">
+                            <i class="fas fa-hourglass-end"></i> 
+                            <strong>超时未签退</strong>
+                            <span class="badge bg-warning float-end">-3分</span>
+                            <div class="small text-muted mt-1">预约结束后超30分钟未签退</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-danger">
+                            <i class="fas fa-tools"></i> 
+                            <strong>损坏公物</strong>
+                            <span class="badge bg-danger float-end">-20分</span>
+                            <div class="small text-muted mt-1">故意损坏自习室设施</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-success">
+                            <i class="fas fa-flag-checkered"></i> 
+                            <strong>成功举报</strong>
+                            <span class="badge bg-success float-end">+5分</span>
+                            <div class="small text-muted mt-1">举报违规行为核实成功</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-success">
+                            <i class="fas fa-check-circle"></i> 
+                            <strong>成功签到</strong>
+                            <span class="badge bg-success float-end">+5分</span>
+                            <div class="small text-muted mt-1">预约开始时间及之前签到</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-success">
+                            <i class="fas fa-check-double"></i> 
+                            <strong>成功签退</strong>
+                            <span class="badge bg-success float-end">+3分</span>
+                            <div class="small text-muted mt-1">预约结束时间及之后签退</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-success">
+                            <i class="fas fa-hand-holding-heart"></i> 
+                            <strong>志愿服务</strong>
+                            <span class="badge bg-success float-end">+15分</span>
+                            <div class="small text-muted mt-1">参与志愿服务</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="credit-rule credit-rule-success">
+                            <i class="fas fa-calendar-week"></i> 
+                            <strong>连续使用</strong>
+                            <span class="badge bg-success float-end">+1分/天</span>
+                            <div class="small text-muted mt-1">每天连续使用该系统</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 签到/签退规则说明 -->
+                <div class="alert alert-success mt-2 mb-2">
+                    <i class="fas fa-clock"></i> 
+                    <strong>签到/签退规则：</strong>
+                    签到/签退时间窗口为预约时间前后30分钟<br>
+                    <span class="text-success">准时签到+5分</span> | 
+                    <span class="text-warning">迟到/早退按梯度扣分（2分/3分/5分）</span> | 
+                    <span class="text-info">超时无法签到/签退</span>
+                </div>
+                
+                <!-- 封禁规则说明 -->
+                <div class="alert alert-warning mt-2 mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    <strong>封禁规则：</strong>
+                    信用分低于10分将禁止预约7天，请按时签到签退积累信用分！
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .credit-rule {
+        background: #f8f9fa;
+        padding: 12px 15px;
+        border-radius: 8px;
+        border-left: 4px solid;
+        transition: all 0.2s ease;
+        margin-bottom: 0;
+    }
+
+    .credit-rule:hover {
+        background: #fff;
+        transform: translateX(3px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .credit-rule-danger {
+        border-left-color: #dc3545;
+    }
+
+    .credit-rule-warning {
+        border-left-color: #ffc107;
+    }
+
+    .credit-rule-success {
+        border-left-color: #28a745;
+    }
+
+    .credit-rule i {
+        width: 20px;
+        margin-right: 8px;
+        color: inherit;
+    }
+
+    .credit-rule .badge {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+        border-radius: 20px;
+    }
+
+    .credit-rule strong {
+        font-size: 0.9rem;
+    }
+
+    .credit-rule small {
+        font-size: 0.7rem;
+        color: #6c757d;
+        display: block;
+        margin-top: 4px;
+    }
+
+    /* 提示框样式优化 */
+    .alert-success {
+        background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+        border: none;
+        color: #2e7d32;
+        border-radius: 8px;
+    }
+
+    .alert-warning {
+        background: linear-gradient(135deg, #fff3e0 0%, #ffe0b3 100%);
+        border: none;
+        color: #b45309;
+        border-radius: 8px;
+    }
+</style>

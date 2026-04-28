@@ -1,0 +1,39 @@
+<!-- 学习统计 -->
+<div class="card mb-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="fas fa-chart-bar"></i> 学习统计</h5>
+    </div>
+    <div class="card-body">
+        <!-- 第一行：累计违规和成功举报 - 真正的两列并排 -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <!-- 左边：累计违规 -->
+            <div style="flex: 1; background-color: #f8f9fa; border-radius: 10px; padding: 15px 5px; text-align: center; border: 1px solid #e9ecef;">
+                <div style="font-size: 2rem; font-weight: 600; color: #495057;">{{ user.userprofile.total_violations|default:0 }}</div>
+                <div style="font-size: 0.9rem; color: #6c757d;">累计违规</div>
+            </div>
+            <!-- 右边：成功举报 -->
+            <div style="flex: 1; background-color: #f8f9fa; border-radius: 10px; padding: 15px 5px; text-align: center; border: 1px solid #e9ecef;">
+                <div style="font-size: 2rem; font-weight: 600; color: #495057;">{{ user.userprofile.successful_reports|default:0 }}</div>
+                <div style="font-size: 0.9rem; color: #6c757d;">成功举报</div>
+            </div>
+        </div>
+
+        <!-- 第二行：今日学习时长 - 居中显示 -->
+        <div style="text-align: center; margin-bottom: 20px;">
+            <div style="font-size: 2.5rem; font-weight: 600; color: #0d6efd; line-height: 1.2;">0</div>
+            <div style="font-size: 1rem; color: #6c757d; margin-top: 5px;">今日学习时长(小时)</div>
+            <div style="font-size: 0.85rem; color: #adb5bd; margin-top: 5px;">还没有学习记录</div>
+        </div>
+
+        <!-- 第三行：本周进度条 -->
+        <div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                <span style="font-size: 0.9rem; color: #6c757d;">本周目标</span>
+                <span style="font-size: 0.9rem; color: #6c757d;">{{ week_hours }}/{{ week_goal }}小时</span>
+            </div>
+            <div style="height: 8px; background-color: #e9ecef; border-radius: 4px; overflow: hidden;">
+                <div style="height: 100%; width: {{ week_progress }}%; background: linear-gradient(90deg, #4a90e2 0%, #6c5ce7 100%); border-radius: 4px;"></div>
+            </div>
+        </div>
+    </div>
+</div>

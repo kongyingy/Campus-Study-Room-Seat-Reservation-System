@@ -1,0 +1,149 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}已处理举报{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-check-double text-success"></i> 已处理举报</h2>
+        <div>
+            <a href="{% url 'pending_reports' %}" class="btn btn-primary me-2">
+                <i class="fas fa-clock"></i> 待处理
+            </a>
+            <a href="{% url 'processed_reports' %}" class="btn btn-secondary">
+                <i class="fas fa-check-double"></i> 已处理
+            </a>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">
+                <i class="fas fa-arrow-left"></i> 返回
+            </a>
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table table-hover table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th style="background-color: #f8f9fa; color: #495057;">举报人</th>
+                    <th style="background-color: #f8f9fa; color: #495057;">被举报人</th>
+                    <th style="background-color: #f8f9fa; color: #495057;">违规类型</th>
+                    <th style="background-color: #f8f9fa; color: #495057;">处理结果</th>
+                    <th style="background-color: #f8f9fa; color: #495057;">扣分</th>
+                    <th style="background-color: #f8f9fa; color: #495057;">操作</th>
+                </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td style="color: #333; vertical-align: middle;">{{ report.reporter.username }}</td>
+                    <td style="color: #333; vertical-align: middle;">{{ report.offender.username }}</td>
+                    <td style="vertical-align: middle;">
+                        <span class="badge bg-warning" style="background-color: #fff3cd !important; color: #856404; padding: 5px 10px;">
+                            预约未到
+                        </span>
+                    </td>
+                    <td style="vertical-align: middle;">
+                        {% if report.status == 'verified' %}
+                        <span class="badge bg-success" style="background-color: #d4edda !important; color: #155724; padding: 5px 10px;">
+                            ✓ 已核实
+                        </span>
+                        {% else %}
+                        <span class="badge bg-danger" style="background-color: #f8d7da !important; color: #721c24; padding: 5px 10px;">
+                            ✗ 已驳回
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="vertical-align: middle;">
+                        {% if report.status == 'verified' %}
+                            <span style="color: #dc3545; font-weight: 500;">
+                            {% if report.violation_type == 'no_show' %}-10分
+                            {% elif report.violation_type == 'late_checkin' %}-5分
+                            {% elif report.violation_type == 'early_checkout' %}-3分
+                            {% elif report.violation_type == 'temp_leave_timeout' %}-3分
+                            {% elif report.violation_type == 'checkout_timeout' %}-3分
+                            {% elif report.violation_type == 'damage' %}-20分
+                            {% elif report.violation_type == 'other' %}-5分
+                            {% else %}-{{ report.points_deducted }}分
+                            {% endif %}
+                            </span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td style="vertical-align: middle;">
+                        <a href="{% url 'process_violation_report' report.id %}" class="btn btn-sm btn-outline-primary" style="padding: 4px 12px;">
+                            <i class="fas fa-eye"></i> 查看
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- 分页 -->
+    {% if reports.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if reports.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.previous_page_number }}">
+                    上一页
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in reports.paginator.page_range %}
+                {% if reports.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > reports.number|add:'-3' and num < reports.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if reports.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.next_page_number }}">
+                    下一页
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <i class="fas fa-check-circle fa-3x mb-3"></i>
+        <p class="mb-0">暂无已处理的举报</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .table th, .table td {
+        vertical-align: middle;
+        text-align: center;
+        padding: 12px 8px;
+    }
+    
+    .table-light th {
+        background-color: #f8f9fa !important;
+        color: #495057 !important;
+        font-weight: 600;
+    }
+    
+    .btn-outline-primary {
+        color: #3498db;
+        border-color: #3498db;
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: #3498db;
+        color: white;
+    }
+</style>
+{% endblock %}

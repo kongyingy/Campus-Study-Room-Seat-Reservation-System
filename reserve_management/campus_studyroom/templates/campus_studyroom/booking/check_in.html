@@ -1,0 +1,649 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}自习室签到 - 校园自习室预约系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .checkin-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .booking-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        margin-bottom: 25px;
+    }
+
+    .booking-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .info-item {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        border-left: 4px solid #007bff;
+    }
+
+    .info-item strong {
+        display: block;
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 5px;
+    }
+
+    .info-item span {
+        font-size: 1.1rem;
+        color: #333;
+        font-weight: 500;
+    }
+
+    .sign-window {
+        background: #e8f4ff;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 15px 0;
+        text-align: center;
+    }
+
+    .sign-window .time-range {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+
+    .simulate-section {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 20px 0;
+        border: 2px dashed #ccc;
+    }
+
+    .virtual-checkin-section {
+        background: #e8f4ff;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 20px 0;
+        border: 2px solid #007bff;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        color: #555;
+        font-weight: 600;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+    }
+
+    .btn-group {
+        display: flex;
+        gap: 15px;
+        margin-top: 25px;
+    }
+
+    .btn {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #0056b3;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background: #545b62;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-info:hover {
+        background: #117a8b;
+    }
+
+    .btn-outline {
+        background: white;
+        color: #007bff;
+        border: 2px solid #007bff;
+    }
+
+    .btn-outline:hover {
+        background: #007bff;
+        color: white;
+    }
+
+    .warning {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeeba;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+
+    .success-note {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+
+    .info-note {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 15px 0;
+    }
+
+    .virtual-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 15px 0;
+    }
+
+    @media (max-width: 768px) {
+        .virtual-options {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .virtual-option {
+        background: white;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .virtual-option:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .virtual-option.selected {
+        border-color: #28a745;
+        background: #f0fff4;
+    }
+
+    .virtual-option h4 {
+        margin-top: 0;
+        color: #333;
+    }
+
+    .strategy-description {
+        font-size: 0.9rem;
+        color: #666;
+        margin-top: 5px;
+    }
+
+    .distance-info {
+        font-size: 1.1rem;
+        margin: 15px 0;
+        padding: 10px;
+        border-radius: 6px;
+    }
+
+    .within-range {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .out-of-range {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .coordinates {
+        font-family: monospace;
+        background: white;
+        padding: 8px 15px;
+        border-radius: 6px;
+        margin: 10px 0;
+        display: inline-block;
+        border: 1px solid #ddd;
+    }
+
+    .late-info {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 12px;
+        margin: 15px 0;
+        border-radius: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkin-container">
+    <h1 style="text-align: center; margin-bottom: 30px; color: #333;">
+        <i class="fas fa-map-marker-alt" style="color: #007bff; margin-right: 10px;"></i>
+        自习室签到
+    </h1>
+
+    <div class="booking-card">
+        <h2 style="margin-bottom: 20px; color: #444; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;">
+            预约信息
+        </h2>
+
+        <div class="booking-info">
+            <div class="info-item">
+                <strong>自习室名称</strong>
+                <span>{{ booking.study_room.name }}</span>
+            </div>
+            <div class="info-item">
+                <strong>座位号</strong>
+                <span>{{ booking.seat.seat_number }}</span>
+            </div>
+            <div class="info-item">
+                <strong>预约日期</strong>
+                <span>{{ booking.booking_date|date:"Y年m月d日" }}</span>
+            </div>
+            <div class="info-item">
+                <strong>预约时间</strong>
+                <span>{{ booking.start_time|time:"H:i" }} - {{ booking.end_time|time:"H:i" }}</span>
+            </div>
+        </div>
+
+        <div class="sign-window">
+            <i class="fas fa-clock"></i> 签到窗口：
+            <span class="time-range">{{ checkin_start|date:"H:i" }} - {{ checkin_end|date:"H:i" }}</span>
+            <br>
+            <small>请在预约时间前后30分钟内签到</small>
+        </div>
+
+        {% if now > booking.start_time %}
+        <div class="late-info">
+            <i class="fas fa-exclamation-triangle"></i>
+            当前已超过预约开始时间，属于迟到签到。
+            <br>
+            <small>迟到将根据迟到时间扣除信用分：≤10分钟扣2分，≤20分钟扣3分，≤30分钟扣5分</small>
+        </div>
+        {% endif %}
+
+        {% if not can_check_in %}
+        <div class="warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            {% if booking.check_in_time %}
+            您已经于 {{ booking.check_in_time|date:"H:i" }} 完成签到
+            {% elif now < checkin_start %}
+            签到时间未到，请在 {{ checkin_start|date:"H:i" }} 之后签到
+            {% elif now > checkin_end %}
+            签到时间已过，无法签到（签到窗口：{{ checkin_start|date:"H:i" }} - {{ checkin_end|date:"H:i" }}）
+            {% else %}
+            无法签到，请检查预约状态
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if can_check_in %}
+    <div id="location-data"
+        data-latitude="{% if booking.study_room.latitude %}{{ booking.study_room.latitude }}{% else %}30.1234{% endif %}"
+        data-longitude="{% if booking.study_room.longitude %}{{ booking.study_room.longitude }}{% else %}114.5678{% endif %}"
+        data-radius="{{ booking.study_room.checkin_radius|default:'100' }}"
+        data-can-virtual="{{ booking.study_room.allow_virtual_checkin|yesno:'true,false' }}"
+        data-virtual-strategy="{{ booking.study_room.virtual_position_strategy|default:'fixed_nearby' }}"
+        data-virtual-code="{{ booking.study_room.virtual_checkin_code|default:'' }}" data-can-checkin="true"
+        style="display: none;">
+    </div>
+
+    {% if booking.study_room.allow_virtual_checkin %}
+    <div class="virtual-checkin-section">
+        <h2 style="margin-bottom: 20px; color: #444; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;">
+            🎮 虚拟位置签到（开发/测试用）
+        </h2>
+
+        <div class="success-note">
+            <i class="fas fa-info-circle"></i>
+            该自习室已启用虚拟签到功能。系统将根据设置的策略模拟一个有效位置。
+        </div>
+
+        <form id="virtual-checkin-form" method="post" action="{% url 'check_in' booking.id %}"
+            onsubmit="return prepareVirtualCheckin()">
+            {% csrf_token %}
+            <input type="hidden" name="checkin_type" value="virtual">
+            <input type="hidden" name="virtual_strategy" id="virtual-strategy"
+                value="{{ booking.study_room.virtual_position_strategy|default:'fixed_nearby' }}">
+            <input type="hidden" name="latitude" id="virtual-latitude">
+            <input type="hidden" name="longitude" id="virtual-longitude">
+            <input type="hidden" name="virtual_code" id="virtual-code-input">
+
+            <div class="form-group">
+                <label>选择虚拟位置策略：</label>
+                <div class="virtual-options">
+                    <div class="virtual-option" data-strategy="fixed_nearby"
+                        onclick="selectVirtualStrategy('fixed_nearby')">
+                        <h4><i class="fas fa-map-pin"></i> 固定偏移位置</h4>
+                        <p class="strategy-description">在自习室东北方向约30米处（推荐）</p>
+                        <small>模拟真实用户在自习室附近的情况</small>
+                    </div>
+
+                    <div class="virtual-option" data-strategy="random_in_radius"
+                        onclick="selectVirtualStrategy('random_in_radius')">
+                        <h4><i class="fas fa-dice"></i> 随机位置</h4>
+                        <p class="strategy-description">在签到半径内随机生成位置</p>
+                        <small>测试不同距离下的签到情况</small>
+                    </div>
+                </div>
+            </div>
+
+            {% if booking.study_room.virtual_checkin_code %}
+            <div class="form-group">
+                <label for="virtual-code">虚拟签到码：</label>
+                <input type="text" name="virtual_code_input" id="virtual-code" class="form-control"
+                    placeholder="请输入虚拟签到码">
+                <small>该自习室需要验证码才能进行虚拟签到</small>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="virtual-notes">签到备注（可选）：</label>
+                <textarea name="virtual_notes" id="virtual-notes" class="form-control" placeholder="填写虚拟签到说明，例如：开发测试用"
+                    rows="3"></textarea>
+            </div>
+
+            <div id="virtual-position-preview" class="form-group" style="display: none;">
+                <label>模拟位置预览：</label>
+                <div class="coordinates" id="virtual-coordinates"></div>
+                <div id="virtual-distance-info" class="distance-info"></div>
+            </div>
+
+            <div class="btn-group">
+                <button type="button" class="btn btn-info" onclick="previewVirtualPosition()">
+                    <i class="fas fa-eye"></i> 预览虚拟位置
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-magic"></i> 执行虚拟签到
+                </button>
+                <a href="{% url 'user_dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> 取消
+                </a>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="simulate-section">
+        <h3 style="margin-bottom: 15px; color: #666;">
+            <i class="fas fa-code"></i> 手动输入位置（高级测试）
+        </h3>
+
+        <form method="post" action="{% url 'check_in' booking.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="checkin_type" value="manual">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label>输入纬度：</label>
+                    <input type="number" step="0.000001" name="manual_lat" class="form-control"
+                        value="{{ booking.study_room.latitude|default:'30.1234' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>输入经度：</label>
+                    <input type="number" step="0.000001" name="manual_lng" class="form-control"
+                        value="{{ booking.study_room.longitude|default:'114.5678' }}" required>
+                </div>
+            </div>
+
+            {% if booking.study_room.latitude and booking.study_room.longitude %}
+            <div class="form-group">
+                <label>签到半径（米）：</label>
+                <input type="number" value="{{ booking.study_room.checkin_radius|default:100 }}" class="form-control"
+                    readonly>
+                <small>默认签到半径为{{ booking.study_room.checkin_radius|default:100 }}米，如需修改请联系管理员</small>
+            </div>
+            {% endif %}
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-outline" onclick="return confirm('确定要使用手动输入的位置签到吗？');">
+                    <i class="fas fa-location-arrow"></i> 使用手动输入位置签到
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% else %}
+    <div class="btn-group">
+        <a href="{% url 'user_dashboard' %}" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> 返回仪表板
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    let selectedVirtualStrategy = 'fixed_nearby';
+
+    const locationData = document.getElementById('location-data');
+    const studyroomLat = parseFloat(locationData.dataset.latitude);
+    const studyroomLng = parseFloat(locationData.dataset.longitude);
+    const checkinRadius = parseFloat(locationData.dataset.radius) || 100;
+    const canVirtual = locationData.dataset.canVirtual === 'true';
+    const virtualStrategy = locationData.dataset.virtualStrategy || 'fixed_nearby';
+    const virtualCode = locationData.dataset.virtualCode || '';
+
+    selectedVirtualStrategy = virtualStrategy;
+    document.getElementById('virtual-strategy').value = selectedVirtualStrategy;
+    selectVirtualStrategy(selectedVirtualStrategy);
+
+    function selectVirtualStrategy(strategy) {
+        selectedVirtualStrategy = strategy;
+        document.getElementById('virtual-strategy').value = strategy;
+
+        document.querySelectorAll('.virtual-option').forEach(option => {
+            option.classList.remove('selected');
+        });
+
+        const selectedOption = document.querySelector(`[data-strategy="${strategy}"]`);
+        if (selectedOption) {
+            selectedOption.classList.add('selected');
+        }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function previewVirtualPosition() {
+        let roomLat = studyroomLat;
+        let roomLng = studyroomLng;
+
+        if (!roomLat || !roomLng || isNaN(roomLat) || isNaN(roomLng)) {
+            roomLat = 30.1234;
+            roomLng = 114.5678;
+        }
+
+        let virtualLat, virtualLng, distance;
+
+        if (selectedVirtualStrategy === 'fixed_nearby') {
+            const EARTH_RADIUS = 6371000;
+            const offsetMeters = 30;
+            const latOffset = (offsetMeters / EARTH_RADIUS) * (180 / Math.PI);
+            const lngOffset = (offsetMeters / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(roomLat * Math.PI / 180);
+
+            virtualLat = roomLat + latOffset;
+            virtualLng = roomLng + lngOffset;
+            distance = offsetMeters;
+
+        } else if (selectedVirtualStrategy === 'random_in_radius') {
+            const EARTH_RADIUS = 6371000;
+            const angle = Math.random() * 2 * Math.PI;
+            const maxDistance = checkinRadius * 0.8;
+            distance = Math.random() * maxDistance;
+
+            const latOffset = (distance / EARTH_RADIUS) * (180 / Math.PI);
+            const lngOffset = (distance / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(roomLat * Math.PI / 180);
+
+            virtualLat = roomLat + latOffset * Math.sin(angle);
+            virtualLng = roomLng + lngOffset * Math.cos(angle);
+        }
+
+        document.getElementById('virtual-coordinates').textContent =
+            `纬度: ${virtualLat.toFixed(6)} 经度: ${virtualLng.toFixed(6)}`;
+
+        const distanceInfo = document.getElementById('virtual-distance-info');
+        distanceInfo.style.display = 'block';
+
+        if (distance <= checkinRadius) {
+            distanceInfo.className = 'distance-info within-range';
+            distanceInfo.innerHTML =
+                `<i class="fas fa-check"></i> 距离自习室 ${Math.round(distance)} 米（在允许范围内）`;
+        } else {
+            distanceInfo.className = 'distance-info out-of-range';
+            distanceInfo.innerHTML =
+                `<i class="fas fa-exclamation-triangle"></i> 距离自习室 ${Math.round(distance)} 米，超出允许范围（${checkinRadius}米）`;
+        }
+
+        document.getElementById('virtual-position-preview').style.display = 'block';
+
+        window.lastVirtualLat = virtualLat;
+        window.lastVirtualLng = virtualLng;
+    }
+
+    function prepareVirtualCheckin() {
+        if (virtualCode) {
+            const inputCode = document.getElementById('virtual-code').value;
+            if (!inputCode) {
+                alert('请输入虚拟签到码');
+                return false;
+            }
+            document.getElementById('virtual-code-input').value = inputCode;
+        }
+
+        if (window.lastVirtualLat && window.lastVirtualLng) {
+            document.getElementById('virtual-latitude').value = window.lastVirtualLat;
+            document.getElementById('virtual-longitude').value = window.lastVirtualLng;
+        } else {
+            let roomLat = studyroomLat;
+            let roomLng = studyroomLng;
+
+            if (!roomLat || !roomLng || isNaN(roomLat) || isNaN(roomLng)) {
+                roomLat = 30.1234;
+                roomLng = 114.5678;
+            }
+
+            const EARTH_RADIUS = 6371000;
+            const offsetMeters = 30;
+            const latOffset = (offsetMeters / EARTH_RADIUS) * (180 / Math.PI);
+            const lngOffset = (offsetMeters / EARTH_RADIUS) * (180 / Math.PI) / Math.cos(roomLat * Math.PI / 180);
+
+            document.getElementById('virtual-latitude').value = roomLat + latOffset;
+            document.getElementById('virtual-longitude').value = roomLng + lngOffset;
+        }
+
+        const confirmMsg = '确定要使用虚拟位置签到吗？\n\n注意：这仅用于开发测试，实际使用时请使用真实位置签到。';
+        return confirm(confirmMsg);
+    }
+
+    function getLocationAndCheckin() {
+        if (!navigator.geolocation) {
+            alert('您的浏览器不支持地理位置定位');
+            return;
+        }
+
+        document.getElementById('physical-latitude').value = '';
+        document.getElementById('physical-longitude').value = '';
+
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const distance = calculateDistance(lat, lng, studyroomLat, studyroomLng);
+
+                if (distance > checkinRadius) {
+                    alert(`当前位置距离自习室 ${Math.round(distance)} 米，超过允许范围（${checkinRadius}米）\n请移动到自习室附近后再签到。`);
+                    return;
+                }
+
+                document.getElementById('physical-latitude').value = lat;
+                document.getElementById('physical-longitude').value = lng;
+                document.getElementById('physical-checkin-form').submit();
+            },
+            function(error) {
+                let errorMsg = '获取位置失败: ';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMsg += '用户拒绝位置权限请求';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMsg += '无法获取位置信息';
+                        break;
+                    case error.TIMEOUT:
+                        errorMsg += '获取位置超时';
+                        break;
+                    default:
+                        errorMsg += error.message;
+                }
+                alert(errorMsg);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+    });
+</script>
+{% endblock %}

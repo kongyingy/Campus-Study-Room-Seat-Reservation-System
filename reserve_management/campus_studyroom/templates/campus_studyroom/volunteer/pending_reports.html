@@ -1,0 +1,99 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}待处理举报{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-list text-warning"></i> 待处理举报</h2>
+        <div>
+            <a href="{% url 'pending_reports' %}" class="btn btn-primary me-2">
+                <i class="fas fa-clock"></i> 待处理
+            </a>
+            <a href="{% url 'processed_reports' %}" class="btn btn-secondary">
+                <i class="fas fa-check-double"></i> 已处理
+            </a>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">
+                <i class="fas fa-arrow-left"></i> 返回
+            </a>
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table table-hover table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>举报人</th>
+                    <th>被举报人</th>
+                    <th>违规类型</th>
+                    <th>举报时间</th>
+                    <th>自习室</th>
+                    <th>座位</th>
+                    <th>操作</th>
+                </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td>{{ report.reporter.username }}</td>
+                    <td>{{ report.offender.username }}</td>
+                    <td>
+                        <span class="badge bg-danger">{{ report.get_violation_type_display }}</span>
+                    </td>
+                    <td>{{ report.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ report.booking.study_room.name }}</td>
+                    <td>{{ report.booking.seat.seat_number }}</td>
+                    <td>
+                        <a href="{% url 'process_violation_report' report.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-gavel"></i> 处理
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- 分页 -->
+    {% if reports.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if reports.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.previous_page_number }}">
+                    上一页
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in reports.paginator.page_range %}
+                {% if reports.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > reports.number|add:'-3' and num < reports.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if reports.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.next_page_number }}">
+                    下一页
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <i class="fas fa-check-circle fa-3x mb-3"></i>
+        <p class="mb-0">暂无待处理的举报</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+<!-- templates/campus_studyroom/studyroom/availability.html -->
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}座位查询 - 校园自习室座位预约系统{% endblock %}
+
+{% block content %}
+<script>
+    // 直接跳转到选座视图
+    window.location.href = "{% url 'select_seat' studyroom.id %}";
+</script>
+
+<div class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">正在跳转...</span>
+    </div>
+    <p class="mt-3">正在跳转到选座视图...</p>
+    <p class="mt-2">
+        <a href="{% url 'select_seat' studyroom.id %}" class="btn btn-primary">
+            如果未自动跳转，请点击这里
+        </a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!-- templates/campus_studyroom/auth/login.html -->
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}登录 - 校园自习室座位预约系统{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 50px auto;">
+    <div class="card" style="text-align: center;">
+        <h2 style="margin-bottom: 20px; color: var(--primary-color);">用户登录</h2>
+
+        <form method="post" style="text-align: left;">
+            {% csrf_token %}
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">用户名</label>
+                <input type="text" name="username"
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px;" placeholder="请输入用户名"
+                    required>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: #555;">密码</label>
+                <input type="password" name="password"
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px;" placeholder="请输入密码"
+                    required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+                <i class="fas fa-sign-in-alt"></i> 登录
+            </button>
+        </form>
+
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+            <p style="color: #666; font-size: 0.9rem;">
+                还没有账号？<a href="{% url 'user_register' %}" style="color: var(--primary-color);">立即注册</a><br>
+                管理员请访问：<a href="/admin/" style="color: var(--primary-color);">管理员后台</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

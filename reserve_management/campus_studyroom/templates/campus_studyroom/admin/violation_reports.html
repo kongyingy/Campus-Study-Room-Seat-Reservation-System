@@ -1,0 +1,222 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}违规举报列表{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-flag text-danger"></i> 违规举报列表</h2>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> 返回
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">状态</label>
+                    <select name="status" class="form-select">
+                        <option value="">全部</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>待处理</option>
+                        <option value="verified" {% if status_filter == 'verified' %}selected{% endif %}>已核实</option>
+                        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>已驳回</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">违规类型</label>
+                    <select name="type" class="form-select">
+                        <option value="">全部</option>
+                        <option value="no_show" {% if violation_type == 'no_show' %}selected{% endif %}>预约未到</option>
+                        <option value="late_checkin" {% if violation_type == 'late_checkin' %}selected{% endif %}>迟到</option>
+                        <option value="early_checkout" {% if violation_type == 'early_checkout' %}selected{% endif %}>早退</option>
+                        <option value="temp_leave_timeout" {% if violation_type == 'temp_leave_timeout' %}selected{% endif %}>暂离超时</option>
+                        <option value="checkout_timeout" {% if violation_type == 'checkout_timeout' %}selected{% endif %}>超时未签退</option>
+                        <option value="damage" {% if violation_type == 'damage' %}selected{% endif %}>损坏公物</option>
+                        <option value="other" {% if violation_type == 'other' %}selected{% endif %}>其他</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> 筛选
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table table-hover table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>举报人</th>
+                    <th>被举报人</th>
+                    <th>违规类型</th>
+                    <th>状态</th>
+                    <th>举报时间</th>
+                    <th>自习室</th>
+                    <th>座位</th>
+                    <th>操作</th>
+                </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td style="color: #333;">{{ report.id }}<td>
+                    <td style="color: #333;">{{ report.reporter.username }}<td>
+                    <td style="color: #333;">{{ report.offender.username }}<td>
+                    <td>
+                        {% if report.violation_type == 'no_show' %}
+                        <span class="badge badge-no-show">预约未到</span>
+                        {% elif report.violation_type == 'late_checkin' %}
+                        <span class="badge badge-late">迟到</span>
+                        {% elif report.violation_type == 'early_checkout' %}
+                        <span class="badge badge-early">早退</span>
+                        {% elif report.violation_type == 'temp_leave_timeout' %}
+                        <span class="badge badge-temp-leave">暂离超时</span>
+                        {% elif report.violation_type == 'checkout_timeout' %}
+                        <span class="badge badge-checkout">超时未签退</span>
+                        {% elif report.violation_type == 'damage' %}
+                        <span class="badge badge-damage">损坏公物</span>
+                        {% elif report.violation_type == 'other' %}
+                        <span class="badge badge-other">其他违规</span>
+                        {% else %}
+                        <span class="badge badge-other">{{ report.get_violation_type_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if report.status == 'pending' %}
+                        <span class="badge bg-warning">待处理</span>
+                        {% elif report.status == 'verified' %}
+                        <span class="badge bg-success">已核实</span>
+                        {% elif report.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td style="color: #333;">{{ report.created_at|date:"Y-m-d H:i" }}<td>
+                    <td style="color: #333;">{{ report.booking.study_room.name }}<td>
+                    <td style="color: #333;">{{ report.booking.seat.seat_number }}<td>
+                    <td>
+                        <a href="{% url 'process_violation_report' report.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-gavel"></i> {% if report.status == 'pending' %}处理{% else %}查看{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if reports.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if reports.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if violation_type %}&type={{ violation_type }}{% endif %}">
+                    上一页
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in reports.paginator.page_range %}
+                {% if reports.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > reports.number|add:'-3' and num < reports.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if violation_type %}&type={{ violation_type }}{% endif %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if reports.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ reports.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if violation_type %}&type={{ violation_type }}{% endif %}">
+                    下一页
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <i class="fas fa-check-circle fa-3x mb-3"></i>
+        <p class="mb-0">暂无举报记录</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .table th, .table td {
+        vertical-align: middle;
+        text-align: center;
+        padding: 12px 8px;
+    }
+    
+    .badge-no-show, .badge-late, .badge-early, 
+    .badge-temp-leave, .badge-checkout, .badge-damage, .badge-other {
+        display: inline-block;
+        padding: 4px 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        border-radius: 20px;
+        background-color: #f8f9fa;
+        border: 1px solid;
+    }
+    
+    .badge-no-show {
+        color: #e67e22;
+        border-color: #e67e22;
+        background-color: #fff8f0;
+    }
+    
+    .badge-late {
+        color: #e74c3c;
+        border-color: #e74c3c;
+        background-color: #fff5f5;
+    }
+    
+    .badge-early {
+        color: #f39c12;
+        border-color: #f39c12;
+        background-color: #fffaf0;
+    }
+    
+    .badge-temp-leave, .badge-checkout {
+        color: #3498db;
+        border-color: #3498db;
+        background-color: #f0f8ff;
+    }
+    
+    .badge-damage {
+        color: #c0392b;
+        border-color: #c0392b;
+        background-color: #fff5f5;
+    }
+    
+    .badge-other {
+        color: #7f8c8d;
+        border-color: #7f8c8d;
+        background-color: #f8f9fa;
+    }
+    
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529;
+    }
+    
+    .bg-success {
+        background-color: #28a745 !important;
+        color: white;
+    }
+    
+    .bg-danger {
+        background-color: #dc3545 !important;
+        color: white;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}申请成为志愿者 - 校园自习室预约系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- 返回按钮 -->
+            <div class="mb-3">
+                <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </a>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-hands-helping"></i> 申请成为志愿者
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- 提示信息 -->
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 
+                        成为志愿者后，您可以：<br>
+                        • 协助管理自习室秩序<br>
+                        • 处理违规举报<br>
+                        • 获得志愿服务时长<br>
+                        • 提前14天预约座位
+                    </div>
+
+                    <form method="post" id="applyForm">
+                        {% csrf_token %}
+
+                        <!-- 基本信息（从用户资料自动填充） -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">基本信息</h5>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">真实姓名</label>
+                                <input type="text" class="form-control" value="{{ user.userprofile.real_name }}" readonly>
+                                <small class="text-muted">来自您的个人资料</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">学号</label>
+                                <input type="text" class="form-control" value="{{ user.userprofile.student_id }}" readonly>
+                                <small class="text-muted">来自您的个人资料</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">院系</label>
+                                <input type="text" class="form-control" value="{{ user.userprofile.department }}" readonly>
+                                <small class="text-muted">来自您的个人资料</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">联系电话</label>
+                                <input type="text" class="form-control" value="{{ user.userprofile.phone }}" readonly>
+                                <small class="text-muted">来自您的个人资料</small>
+                            </div>
+                        </div>
+
+                        <!-- 申请信息 -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5 class="border-bottom pb-2">申请信息</h5>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="motivation" class="form-label">申请理由 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="motivation" name="motivation" rows="4" 
+                                          placeholder="请说明您为什么想成为志愿者..." required></textarea>
+                                <small class="text-muted">不少于50字，让我们更好地了解您</small>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="experience" class="form-label">相关经历</label>
+                                <textarea class="form-control" id="experience" name="experience" rows="3" 
+                                          placeholder="是否有过志愿服务经历？如有请简要说明"></textarea>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="available_time" class="form-label">可服务时间 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="available_time" name="available_time" 
+                                       placeholder="例如：周一至周五晚上，周末全天" required>
+                                <small class="text-muted">请说明您通常可以参与志愿服务的时间</small>
+                            </div>
+                        </div>
+
+                        <!-- 承诺书 -->
+                        <div class="alert alert-warning mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="agree" required>
+                                <label class="form-check-label" for="agree">
+                                    我承诺：<br>
+                                    • 所填写信息真实有效<br>
+                                    • 遵守志愿者服务规范<br>
+                                    • 认真履行志愿者职责<br>
+                                    • 按时参与培训和值班
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 提交按钮 -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> 取消
+                            </a>
+                            <button type="submit" class="btn btn-success" id="submitBtn">
+                                <i class="fas fa-paper-plane"></i> 提交申请
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 申请须知 -->
+            <div class="card mt-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-question-circle"></i> 申请须知</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li class="mb-2">提交申请后，将由管理员进行审核</li>
+                        <li class="mb-2">审核通过后，您的角色将变更为"志愿者"</li>
+                        <li class="mb-2">志愿者享有提前14天预约座位的特权</li>
+                        <li>如有疑问，请联系教务处或学生会</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('applyForm').addEventListener('submit', function(e) {
+        const motivation = document.getElementById('motivation').value;
+        if (motivation.length < 50) {
+            e.preventDefault();
+            alert('申请理由不能少于50字，当前' + motivation.length + '字');
+            return;
+        }
+        
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+    });
+</script>
+{% endblock %}

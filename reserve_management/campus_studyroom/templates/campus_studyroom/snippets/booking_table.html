@@ -1,0 +1,119 @@
+<!-- 预约表格组件 -->
+<div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead>
+            <tr>
+                <th style="width: 25%">自习室</th>
+                <th style="width: 15%">座位</th>
+                <th style="width: 25%">时间</th>
+                <th style="width: 20%">状态</th>
+                {% if show_actions %}<th style="width: 15%">操作</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr>
+                <td class="align-middle">
+                    <div>
+                        <div class="fw-bold">{{ booking.study_room.name|default:"自习室1" }}</div>
+                        {% if booking.study_room.location %}
+                        <small class="text-muted">{{ booking.study_room.location }}</small>
+                        {% else %}
+                        <small class="text-muted">A楼101</small>
+                        {% endif %}
+                    </div>
+                </td>
+                <td class="align-middle">
+                    <span class="badge seat-badge">{{ booking.seat.seat_number|default:"21" }}</span>
+                </td>
+                <td class="align-middle">
+                    <div>
+                        <div class="fw-semibold">{{ booking.booking_date|date:"m-d" }}</div>
+                        <div class="text-muted small">
+                            {{ booking.start_time|time:"H:i" }}-{{ booking.end_time|time:"H:i" }}
+                        </div>
+                    </div>
+                </td>
+                <td class="align-middle">
+                    {% if booking.status == 'reserved' %}
+                    <span class="badge bg-info">已预约</span>
+                    {% elif booking.status == 'in_use' %}
+                    <span class="badge bg-success">使用中</span>
+                    {% elif booking.status == 'completed' %}
+                    <span class="badge bg-secondary">已完成</span>
+                    {% elif booking.status == 'cancelled' %}
+                    <span class="badge bg-danger">已取消</span>
+                    {% else %}
+                    <span class="badge bg-warning">{{ booking.get_status_display }}</span>
+                    {% endif %}
+                </td>
+                {% if show_actions %}
+                <td class="align-middle">
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                        {% if booking.status == 'reserved' %}
+                        <form method="post" action="{% url 'cancel_booking' booking.id %}"
+                            onsubmit="return confirm('确定要取消这个预约吗？');" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="fas fa-times"></i> 取消
+                            </button>
+                        </form>
+                        {% now "Y-m-d" as current_date %}
+                        {% if booking.booking_date|date:"Y-m-d" == current_date %}
+                        <a href="{% url 'check_in' booking.id %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-sign-in-alt"></i> 签到
+                        </a>
+                        {% endif %}
+                        {% elif booking.status == 'in_use' %}
+                        <a href="{% url 'check_out' booking.id %}" class="btn btn-success btn-sm"
+                            onclick="return confirm('确定要签退吗？');">
+                            <i class="fas fa-sign-out-alt"></i> 签退
+                        </a>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </div>
+                </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="{% if show_actions %}5{% else %}4{% endif %}" class="text-center py-4">
+                    <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                    <p class="mb-0">暂无预约记录</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .seat-badge {
+        background-color: #0d6efd !important;
+        color: white !important;
+        font-size: 0.9em;
+        padding: 0.5em 0.8em;
+        min-width: 70px;
+        text-align: center;
+        border-radius: 6px;
+        font-weight: 500;
+        border: 1px solid #0b5ed7;
+        box-shadow: 0 2px 4px rgba(13, 110, 253, 0.2);
+    }
+
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        color: #666;
+        background-color: #f8f9fa;
+        padding: 1rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table td {
+        padding: 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+    }
+</style>

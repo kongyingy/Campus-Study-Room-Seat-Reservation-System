@@ -1,0 +1,47 @@
+<!-- 学生举报摘要 - 改为表格形式 -->
+<div class="card mb-4">
+    <div class="card-header" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white;">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-flag"></i> 最近举报</h5>
+            <a href="{% url 'my_reports' %}" class="btn btn-sm btn-light">查看全部</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_reports %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>被举报人</th>
+                        <th>违规类型</th>
+                        <th>举报时间</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in recent_reports %}
+                    <tr>
+                        <td>{{ report.offender.username }}</td>
+                        <td>{{ report.get_violation_type_display }}</td>
+                        <td>{{ report.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if report.status == 'pending' %}bg-warning
+                                {% elif report.status == 'verified' %}bg-success
+                                {% else %}bg-danger{% endif %}">
+                                {{ report.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-flag fa-2x text-muted mb-2"></i>
+            <p class="text-muted mb-0">暂无举报记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>

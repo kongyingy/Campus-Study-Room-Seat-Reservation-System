@@ -1,0 +1,104 @@
+{% extends "campus_studyroom/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>{{ studyroom.name }} - 座位管理</h2>
+        <div class="btn-group">
+            <a href="{% url 'bulk_create_seats' studyroom.id %}" class="btn btn-primary">
+                <i class="fas fa-layer-group"></i> 批量添加座位
+            </a>
+            <a href="/admin/campus_studyroom/studyroom/" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> 返回自习室列表
+            </a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ seats_status.available }}</h5>
+                    <p class="card-text">可用座位</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ seats_status.occupied }}</h5>
+                    <p class="card-text">占用座位</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ seats_status.maintenance }}</h5>
+                    <p class="card-text">维修座位</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">{{ seats_status.total }}</h5>
+                    <p class="card-text">总座位数</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if seats %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">座位布局（{{ seats|length }}个座位）</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>座位编号</th>
+                            <th>行</th>
+                            <th>列</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for seat in seats %}
+                        <tr>
+                            <td>{{ seat.seat_number }}</td>
+                            <td>第{{ seat.row }}行</td>
+                            <td>第{{ seat.column }}列</td>
+                            <td>
+                                {% if seat.status == 'available' %}
+                                <span class="badge bg-success">可用</span>
+                                {% elif seat.status == 'occupied' %}
+                                <span class="badge bg-danger">占用</span>
+                                {% elif seat.status == 'maintenance' %}
+                                <span class="badge bg-warning">维修</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-outline-primary">编辑</a>
+                                <a href="#" class="btn btn-sm btn-outline-danger">删除</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        该自习室还没有座位。
+        <a href="{% url 'bulk_create_seats' studyroom.id %}" class="alert-link">点击这里批量添加座位</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

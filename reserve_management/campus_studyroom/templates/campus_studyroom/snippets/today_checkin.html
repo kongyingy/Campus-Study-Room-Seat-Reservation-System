@@ -1,0 +1,236 @@
+<!-- 今日签到区域 -->
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-check-circle"></i> 今日签到</h5>
+    </div>
+    <div class="card-body">
+        {% if today_bookings %}
+            {% for booking in today_bookings %}
+                {% if booking.status == 'reserved' and booking.booking_date|date:"Y-m-d" == current_date %}
+                <div class="sign-card">
+                    <div class="sign-card-content">
+                        <div class="sign-card-info">
+                            <h6>{{ booking.study_room.name|default:"未知自习室" }}</h6>
+                            <p>
+                                座位 {{ booking.seat.seat_number|default:"未知" }} |
+                                {{ booking.start_time|time:"H:i" }}-{{ booking.end_time|time:"H:i" }}
+                            </p>
+                        </div>
+                        <div>
+                            <a href="{% url 'check_in' booking.id %}" class="btn btn-success btn-sm sign-btn">
+                                <i class="fas fa-sign-in-alt"></i> 签到
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% elif booking.status == 'in_use' %}
+                <div class="sign-card">
+                    <div class="sign-card-content">
+                        <div class="sign-card-info">
+                            <h6>{{ booking.study_room.name|default:"未知自习室" }}</h6>
+                            <p>
+                                座位 {{ booking.seat.seat_number|default:"未知" }} |
+                                开始时间：{% if booking.check_in_time %}{{ booking.check_in_time|time:"H:i" }}{% else %}{{ booking.start_time|time:"H:i" }}{% endif %}
+                            </p>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 5px; min-width: 80px;">
+                            <!-- 暂离按钮 -->
+                            <a href="{% url 'temp_leave' booking.id %}" class="btn btn-warning btn-sm"
+                            onclick="return confirm('确定要暂离吗？暂离期间座位将保留30分钟');">
+                                <i class="fas fa-coffee"></i> 暂离
+                            </a>
+                            <!-- 签退按钮 -->
+                            <a href="{% url 'check_out' booking.id %}" class="btn btn-success btn-sm"
+                            onclick="return confirm('确定要签退吗？');">
+                                <i class="fas fa-sign-out-alt"></i> 签退
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% elif booking.status == 'temp_leave' %}
+                <div class="sign-card">
+                    <div class="sign-card-content">
+                        <div class="sign-card-info">
+                            <h6>{{ booking.study_room.name|default:"未知自习室" }}</h6>
+                            <p>
+                                座位 {{ booking.seat.seat_number|default:"未知" }} |
+                                暂离时间：{% if booking.temp_leave_time %}{{ booking.temp_leave_time|time:"H:i" }}{% endif %}
+                                <br>
+                                <small class="text-warning">
+                                    <i class="fas fa-hourglass-half"></i>
+                                    <span class="temp-leave-timer" data-time="{{ booking.temp_leave_time|date:'Y-m-d H:i:s' }}"></span>
+                                </small>
+                            </p>
+                        </div>
+                        <div>
+                            <a href="{% url 'return_from_leave' booking.id %}" class="btn btn-info btn-sm sign-btn"
+                               onclick="return confirm('确定要返回座位吗？');">
+                                <i class="fas fa-undo-alt"></i> 返回
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+
+            <!-- 如果没有需要签到/签退的预约 -->
+            {% if not has_today_actions %}
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="empty-state-title">今日暂无签到任务</div>
+                <div class="empty-state-description">
+                    您今天没有需要签到或签退的预约
+                </div>
+                <a href="{% url 'studyroom_list' %}" class="btn btn-outline-success btn-sm">
+                    立即预约
+                </a>
+            </div>
+            {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-calendar-day"></i>
+            </div>
+            <div class="empty-state-title">今日暂无预约</div>
+            <div class="empty-state-description">
+                您今天还没有预约自习室座位
+            </div>
+            <a href="{% url 'studyroom_list' %}" class="btn btn-outline-success btn-sm">
+                立即预约
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 添加倒计时脚本 -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 暂离倒计时功能
+        const timers = document.querySelectorAll('.temp-leave-timer');
+        timers.forEach(timer => {
+            const leaveTimeStr = timer.getAttribute('data-time');
+            if (!leaveTimeStr) return;
+            
+            const leaveTime = new Date(leaveTimeStr.replace(/-/g, '/'));
+            const updateTimer = function() {
+                const now = new Date();
+                const diffMs = 30 * 60 * 1000 - (now - leaveTime); // 30分钟倒计时
+                
+                if (diffMs <= 0) {
+                    timer.textContent = '已超时';
+                    timer.style.color = '#dc3545';
+                    return;
+                }
+                
+                const diffMins = Math.floor(diffMs / 60000);
+                const diffSecs = Math.floor((diffMs % 60000) / 1000);
+                timer.textContent = `剩余 ${diffMins}分${diffSecs}秒`;
+            };
+            
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        });
+    });
+</script>
+
+<style>
+    /* 今日签到区域样式 */
+    .sign-card {
+        border: 1px solid #28a745;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+    }
+
+    .sign-card:hover {
+        box-shadow: 0 4px 8px rgba(40, 167, 69, 0.2);
+        transform: translateY(-2px);
+    }
+
+    .sign-card-content {
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sign-card-info h6 {
+        margin-bottom: 5px;
+        font-weight: 600;
+        color: #212529;
+    }
+
+    .sign-card-info p {
+        margin-bottom: 0;
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .sign-btn {
+        min-width: 80px;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .gap-2 {
+        gap: 8px;
+    }
+
+    /* 按钮样式优化 */
+    .btn-warning {
+        background-color: #ffc107;
+        border-color: #ffc107;
+        color: #212529;
+    }
+
+    .btn-warning:hover {
+        background-color: #e0a800;
+        border-color: #d39e00;
+        color: #212529;
+    }
+
+    .btn-info {
+        background-color: #17a2b8;
+        border-color: #17a2b8;
+        color: white;
+    }
+
+    .btn-info:hover {
+        background-color: #138496;
+        border-color: #117a8b;
+    }
+
+    /* 空状态样式 */
+    .empty-state {
+        padding: 2rem 1rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        color: #e9ecef;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.1rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state-description {
+        color: #adb5bd;
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* 倒计时文字样式 */
+    .text-warning {
+        color: #ffc107;
+    }
+</style>

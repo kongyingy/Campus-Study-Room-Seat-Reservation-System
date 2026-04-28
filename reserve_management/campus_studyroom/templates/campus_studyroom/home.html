@@ -1,0 +1,419 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}首页 - 校园自习室座位预约系统{% endblock %}
+
+{% block content %}
+<div class="welcome-section" style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); 
+     color: white; padding: 40px; border-radius: 15px; margin-bottom: 30px; text-align: center;">
+    <h1 style="font-size: 2.2rem; margin-bottom: 15px;">📚 欢迎使用校园自习室座位预约系统</h1>
+    <p style="font-size: 1.2rem; opacity: 0.9; margin-bottom: 25px;">轻松预约自习室座位，提高学习效率</p>
+
+    <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
+        {% if user.is_authenticated %}
+        <a href="{% url 'studyroom_list' %}" class="btn"
+            style="background-color: white; color: var(--primary-color); padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid white;">
+            <i class="fas fa-search mr-2"></i>查找自习室
+        </a>
+        <a href="{% url 'user_dashboard' %}" class="btn"
+            style="background-color: rgba(255,255,255,0.2); color: white; padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.3);">
+            <i class="fas fa-tachometer-alt mr-2"></i>我的仪表板
+        </a>
+
+        {% if first_studyroom_id %}
+        <a href="{% url 'select_seat' first_studyroom_id %}" class="btn"
+            style="background-color: #ffc107; color: #212529; padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid #ffc107;">
+            <i class="fas fa-calendar-plus mr-2"></i>快速预约
+        </a>
+        {% else %}
+        <a href="{% url 'studyroom_list' %}" class="btn"
+            style="background-color: #ffc107; color: #212529; padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid #ffc107;">
+            <i class="fas fa-search mr-2"></i>浏览自习室
+        </a>
+        {% endif %}
+
+        {% else %}
+        <a href="{% url 'user_login' %}" class="btn"
+            style="background-color: white; color: var(--primary-color); padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid white;">
+            <i class="fas fa-sign-in-alt mr-2"></i>立即登录
+        </a>
+        <a href="{% url 'user_register' %}" class="btn"
+            style="background-color: rgba(255,255,255,0.2); color: white; padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.3);">
+            <i class="fas fa-user-plus mr-2"></i>注册账号
+        </a>
+        <a href="{% url 'studyroom_list' %}" class="btn"
+            style="background-color: #ffc107; color: #212529; padding: 12px 30px; border-radius: 30px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: 2px solid #ffc107;">
+            <i class="fas fa-eye mr-2"></i>浏览自习室
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="quick-stats"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div class="card">
+        <div style="display: flex; align-items: center;">
+            <div
+                style="width: 60px; height: 60px; border-radius: 10px; background-color: rgba(52, 152, 219, 0.1); 
+                 color: var(--primary-color); display: flex; align-items: center; justify-content: center; margin-right: 20px; font-size: 1.8rem;">
+                <i class="fas fa-door-open"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 5px;">
+                    {{ total_studyrooms|default:"12" }}
+                </h3>
+                <p style="color: #666;">可用自习室</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; align-items: center;">
+            <div
+                style="width: 60px; height: 60px; border-radius: 10px; background-color: rgba(39, 174, 96, 0.1); 
+                 color: var(--success-color); display: flex; align-items: center; justify-content: center; margin-right: 20px; font-size: 1.8rem;">
+                <i class="fas fa-chair"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 5px;">
+                    {{ available_seats|default:"156" }}
+                </h3>
+                <p style="color: #666;">可用座位</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; align-items: center;">
+            <div
+                style="width: 60px; height: 60px; border-radius: 10px; background-color: rgba(243, 156, 18, 0.1); 
+                 color: var(--warning-color); display: flex; align-items: center; justify-content: center; margin-right: 20px; font-size: 1.8rem;">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 5px;">
+                    {{ today_bookings|default:"356" }}
+                </h3>
+                <p style="color: #666;">今日预约</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; align-items: center;">
+            <div
+                style="width: 60px; height: 60px; border-radius: 10px; background-color: rgba(155, 89, 182, 0.1); 
+                 color: var(--info-color); display: flex; align-items: center; justify-content: center; margin-right: 20px; font-size: 1.8rem;">
+                <i class="fas fa-users"></i>
+            </div>
+            <div>
+                <h3 style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 5px;">
+                    {{ active_users|default:"248" }}
+                </h3>
+                <p style="color: #666;">在线用户</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-header"
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2 class="section-title" style="font-size: 1.5rem; color: #333;">功能导航</h2>
+</div>
+
+<div class="quick-actions"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+    <a href="{% url 'studyroom_list' %}" class="card"
+        style="text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s; border: 1px solid #e0e0e0; border-radius: 10px; padding: 25px 20px;">
+        <div style="text-align: center;">
+            <div
+                style="width: 70px; height: 70px; border-radius: 50%; background-color: rgba(52, 152, 219, 0.1); 
+                 color: var(--primary-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 2rem;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #333;">查找自习室</h3>
+            <p style="color: #666; font-size: 0.95rem;">查看所有可用自习室和座位状态</p>
+        </div>
+    </a>
+
+    {% if user.is_authenticated %}
+    <a href="{% url 'user_profile' %}" class="card"
+        style="text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s; border: 1px solid #e0e0e0; border-radius: 10px; padding: 25px 20px;">
+        <div style="text-align: center;">
+            <div
+                style="width: 70px; height: 70px; border-radius: 50%; background-color: rgba(39, 174, 96, 0.1); 
+                 color: var(--success-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 2rem;">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #333;">个人资料</h3>
+            <p style="color: #666; font-size: 0.95rem;">查看和修改个人信息</p>
+        </div>
+    </a>
+
+    <a href="{% url 'booking_list' %}" class="card"
+        style="text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s; border: 1px solid #e0e0e0; border-radius: 10px; padding: 25px 20px;">
+        <div style="text-align: center;">
+            <div
+                style="width: 70px; height: 70px; border-radius: 50%; background-color: rgba(41, 128, 185, 0.1); 
+                 color: var(--info-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 2rem;">
+                <i class="fas fa-history"></i>
+            </div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #333;">预约记录</h3>
+            <p style="color: #666; font-size: 0.95rem;">查看和管理我的预约</p>
+        </div>
+    </a>
+    {% else %}
+    <a href="{% url 'user_login' %}" class="card"
+        style="text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s; border: 1px solid #e0e0e0; border-radius: 10px; padding: 25px 20px;">
+        <div style="text-align: center;">
+            <div
+                style="width: 70px; height: 70px; border-radius: 50%; background-color: rgba(39, 174, 96, 0.1); 
+                 color: var(--success-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 2rem;">
+                <i class="fas fa-sign-in-alt"></i>
+            </div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #333;">立即登录</h3>
+            <p style="color: #666; font-size: 0.95rem;">登录系统开始预约自习室</p>
+        </div>
+    </a>
+
+    <a href="{% url 'user_register' %}" class="card"
+        style="text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s; border: 1px solid #e0e0e0; border-radius: 10px; padding: 25px 20px;">
+        <div style="text-align: center;">
+            <div
+                style="width: 70px; height: 70px; border-radius: 50%; background-color: rgba(243, 156, 18, 0.1); 
+                 color: var(--warning-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 2rem;">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px; color: #333;">注册账号</h3>
+            <p style="color: #666; font-size: 0.95rem;">注册新账号使用系统功能</p>
+        </div>
+    </a>
+    {% endif %}
+</div>
+
+<div class="section-header"
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; margin-top: 40px;">
+    <h2 class="section-title" style="font-size: 1.5rem; color: #333;">🔥 热门自习室推荐</h2>
+    <a href="{% url 'studyroom_list' %}"
+        style="color: var(--primary-color); text-decoration: none; font-size: 0.95rem;">
+        查看全部 <i class="fas fa-arrow-right"></i>
+    </a>
+</div>
+
+<div class="quick-actions"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+    {% if recommended_studyrooms %}
+    {% for studyroom in recommended_studyrooms %}
+    <div class="card" style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; transition: all 0.3s;">
+        <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
+            <div
+                style="width: 50px; height: 50px; border-radius: 10px; background-color: rgba(52, 152, 219, 0.1); 
+                     color: var(--primary-color); display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.5rem;">
+                <i class="fas fa-door-open"></i>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="font-size: 1.1rem; margin-bottom: 5px; color: #333;">{{ studyroom.name }}</h4>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">{{ studyroom.location }}</p>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <span
+                        style="background-color: rgba(39, 174, 96, 0.1); color: var(--success-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-chair"></i> {{ studyroom.available_seats_count|default:"12" }}个可用
+                    </span>
+                    <span
+                        style="background-color: rgba(52, 152, 219, 0.1); color: var(--primary-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-clock"></i> {{ studyroom.open_time|time:"H:i" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.9rem; color: #666;">
+                {% if studyroom.is_open_now %}
+                <span style="color: var(--success-color);"><i class="fas fa-circle" style="font-size: 0.6rem;"></i>
+                    开放中</span>
+                {% else %}
+                <span style="color: var(--danger-color);"><i class="fas fa-circle" style="font-size: 0.6rem;"></i>
+                    已关闭</span>
+                {% endif %}
+            </span>
+            <a href="{% url 'select_seat' studyroom.id %}"
+                style="background-color: var(--primary-color); color: white; padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s;">
+                <i class="fas fa-calendar-plus"></i> 立即预约
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card" style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; transition: all 0.3s;">
+        <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
+            <div
+                style="width: 50px; height: 50px; border-radius: 10px; background-color: rgba(52, 152, 219, 0.1); 
+                     color: var(--primary-color); display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.5rem;">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="font-size: 1.1rem; margin-bottom: 5px; color: #333;">综合楼501自习室</h4>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">综合楼5层东侧</p>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <span
+                        style="background-color: rgba(39, 174, 96, 0.1); color: var(--success-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-chair"></i> 12个可用
+                    </span>
+                    <span
+                        style="background-color: rgba(52, 152, 219, 0.1); color: var(--primary-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-clock"></i> 08:00-22:00
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.9rem; color: var(--success-color);">
+                <i class="fas fa-circle" style="font-size: 0.6rem;"></i> 开放中
+            </span>
+            <a href="{% url 'studyroom_list' %}"
+                style="background-color: var(--primary-color); color: white; padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s;">
+                <i class="fas fa-search"></i> 查看详情
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; transition: all 0.3s;">
+        <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
+            <div
+                style="width: 50px; height: 50px; border-radius: 10px; background-color: rgba(155, 89, 182, 0.1); 
+                     color: #9b59b6; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.5rem;">
+                <i class="fas fa-book"></i>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="font-size: 1.1rem; margin-bottom: 5px; color: #333;">图书馆303自习区</h4>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">图书馆3层西侧</p>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <span
+                        style="background-color: rgba(243, 156, 18, 0.1); color: var(--warning-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-chair"></i> 6个可用
+                    </span>
+                    <span
+                        style="background-color: rgba(52, 152, 219, 0.1); color: var(--primary-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-clock"></i> 08:30-21:30
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.9rem; color: var(--success-color);">
+                <i class="fas fa-circle" style="font-size: 0.6rem;"></i> 开放中
+            </span>
+            <a href="{% url 'studyroom_list' %}"
+                style="background-color: var(--primary-color); color: white; padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s;">
+                <i class="fas fa-search"></i> 查看详情
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; transition: all 0.3s;">
+        <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
+            <div
+                style="width: 50px; height: 50px; border-radius: 10px; background-color: rgba(231, 76, 60, 0.1); 
+                     color: #e74c3c; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.5rem;">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="font-size: 1.1rem; margin-bottom: 5px; color: #333;">信息中心201</h4>
+                <p style="color: #666; font-size: 0.9rem; margin-bottom: 10px;">信息中心2层南侧</p>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <span
+                        style="background-color: rgba(231, 76, 60, 0.1); color: #e74c3c; padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-chair"></i> 3个可用
+                    </span>
+                    <span
+                        style="background-color: rgba(52, 152, 219, 0.1); color: var(--primary-color); padding: 4px 10px; border-radius: 15px; font-size: 0.85rem;">
+                        <i class="fas fa-clock"></i> 09:00-22:00
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.9rem; color: var(--danger-color);">
+                <i class="fas fa-circle" style="font-size: 0.6rem;"></i> 即将关闭
+            </span>
+            <a href="{% url 'studyroom_list' %}"
+                style="background-color: var(--primary-color); color: white; padding: 8px 16px; border-radius: 5px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s;">
+                <i class="fas fa-search"></i> 查看详情
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="section-header"
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; margin-top: 40px;">
+    <h2 class="section-title" style="font-size: 1.5rem; color: #333;">📢 系统公告</h2>
+</div>
+
+<div class="card" style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 20px; background-color: #f8f9fa;">
+    <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
+        <div
+            style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--primary-color); 
+             color: white; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 1.2rem;">
+            <i class="fas fa-bullhorn"></i>
+        </div>
+        <div style="flex: 1;">
+            <h4 style="font-size: 1.1rem; margin-bottom: 10px; color: #333;">系统使用须知</h4>
+            <ul style="color: #666; font-size: 0.95rem; padding-left: 20px; margin: 0;">
+                <li style="margin-bottom: 5px;">请提前至少10分钟到达自习室签到</li>
+                <li style="margin-bottom: 5px;">预约后请按时使用，超时未签到会影响信用分</li>
+                <li style="margin-bottom: 5px;">如需取消预约，请在预约开始前1小时操作</li>
+                <li style="margin-bottom: 5px;">请保持自习室安静，手机调至静音模式</li>
+                <li>爱护公共设施，离开时请整理好座位</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+    a.card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary-color);
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary-color);
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .welcome-section .btn:hover {
+        opacity: 0.9;
+    }
+
+    a[href*="select_seat"]:hover,
+    a[href*="studyroom_list"]:hover {
+        opacity: 0.9;
+        transform: translateY(-2px);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const cards = document.querySelectorAll('.card, a.card');
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', function () {
+                this.style.transition = 'all 0.3s ease';
+            });
+        });
+
+        const statCards = document.querySelectorAll('.quick-stats .card');
+        statCards.forEach(card => {
+            card.style.cursor = 'pointer';
+            card.addEventListener('click', function () {
+                window.location.href = "{% url 'studyroom_list' %}";
+            });
+        });
+    });
+</script>
+{% endblock %}

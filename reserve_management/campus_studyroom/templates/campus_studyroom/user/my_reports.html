@@ -1,0 +1,201 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}我的举报记录{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 返回按钮和标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-flag text-danger"></i> 我的举报记录</h2>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> 返回
+        </a>
+    </div>
+
+    <!-- 我发起的举报 -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-paper-plane"></i> 我发起的举报</h5>
+        </div>
+        <div class="card-body">
+            {% if my_reports %}
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr style="background-color: #f8f9fa;">
+                            <th style="width: 15%; padding: 12px;">被举报人</th>
+                            <th style="width: 20%; padding: 12px;">违规类型</th>
+                            <th style="width: 20%; padding: 12px;">举报时间</th>
+                            <th style="width: 12%; padding: 12px;">状态</th>
+                            <th style="width: 25%; padding: 12px;">处理结果</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in my_reports %}
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            <td style="padding: 12px; vertical-align: middle;">
+                                <span class="badge bg-secondary">{{ report.offender.username }}</span>
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if report.violation_type == 'other' and report.custom_title %}
+                                    <span class="badge bg-danger">其他违规</span>
+                                    <br>
+                                    <small class="text-muted">（{{ report.custom_title }}）</small>
+                                {% elif report.violation_type == 'no_show' %}
+                                    <span class="badge bg-danger">预约未到</span>
+                                {% elif report.violation_type == 'damage' %}
+                                    <span class="badge bg-danger">损坏公物</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ report.get_violation_type_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                <i class="fas fa-calendar-alt text-muted" style="margin-right: 5px;"></i>
+                                {{ report.created_at|date:"Y-m-d H:i" }}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if report.status == 'pending' %}
+                                    <span class="badge bg-warning" style="padding: 6px 12px;">待处理</span>
+                                {% elif report.status == 'verified' %}
+                                    <span class="badge bg-success" style="padding: 6px 12px;">已核实</span>
+                                {% elif report.status == 'rejected' %}
+                                    <span class="badge bg-danger" style="padding: 6px 12px;">已驳回</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if report.status == 'verified' %}
+                                    {% if report.violation_type == 'no_show' %}
+                                        <span class="text-danger">扣除10分</span>
+                                        <span class="text-success">，您获得+5分</span>
+                                    {% elif report.violation_type == 'damage' %}
+                                        <span class="text-danger">扣除20分</span>
+                                        <span class="text-success">，您获得+5分</span>
+                                    {% elif report.violation_type == 'other' %}
+                                        <span class="text-danger">扣除5分</span>
+                                        <span class="text-success">，您获得+5分</span>
+                                        {% if report.custom_title %}
+                                        <br><small class="text-muted">违规详情：{{ report.custom_title }}</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-danger">扣除{{ report.points_deducted|default:"5" }}分</span>
+                                        <span class="text-success">，您获得+5分</span>
+                                    {% endif %}
+                                {% elif report.status == 'rejected' %}
+                                    <span class="text-muted">{{ report.admin_notes|default:"已驳回" }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-flag text-muted fa-2x mb-2"></i>
+                <p class="text-muted mb-0">暂无举报记录</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 涉及我的违规记录 -->
+    <div class="card">
+        <div class="card-header bg-warning text-white">
+            <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> 涉及我的违规记录</h5>
+        </div>
+        <div class="card-body">
+            {% if my_violations %}
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr style="background-color: #f8f9fa;">
+                            <th style="width: 12%; padding: 12px;">举报人</th>
+                            <th style="width: 20%; padding: 12px;">违规类型</th>
+                            <th style="width: 18%; padding: 12px;">举报时间</th>
+                            <th style="width: 12%; padding: 12px;">状态</th>
+                            <th style="width: 15%; padding: 12px;">扣除积分</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for violation in my_violations %}
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            <td style="padding: 12px; vertical-align: middle;">
+                                <span class="badge bg-secondary">{{ violation.reporter.username|default:"系统" }}</span>
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if violation.violation_type == 'other' and violation.custom_title %}
+                                    <span class="badge bg-danger">其他违规</span>
+                                    <br>
+                                    <small class="text-muted">（{{ violation.custom_title }}）</small>
+                                {% elif violation.violation_type == 'no_show' %}
+                                    <span class="badge bg-danger">预约未到</span>
+                                {% elif violation.violation_type == 'late_checkin' %}
+                                    <span class="badge bg-warning">迟到</span>
+                                {% elif violation.violation_type == 'early_checkout' %}
+                                    <span class="badge bg-warning">早退</span>
+                                {% elif violation.violation_type == 'temp_leave_timeout' %}
+                                    <span class="badge bg-info">暂离超时</span>
+                                {% elif violation.violation_type == 'checkout_timeout' %}
+                                    <span class="badge bg-info">超时未签退</span>
+                                {% elif violation.violation_type == 'damage' %}
+                                    <span class="badge bg-danger">损坏公物</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ violation.get_violation_type_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                <i class="fas fa-calendar-alt text-muted" style="margin-right: 5px;"></i>
+                                {{ violation.created_at|date:"Y-m-d H:i" }}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if violation.status == 'pending' %}
+                                    <span class="badge bg-warning" style="padding: 6px 12px;">待处理</span>
+                                {% elif violation.status == 'verified' %}
+                                    <span class="badge bg-success" style="padding: 6px 12px;">已核实</span>
+                                {% elif violation.status == 'rejected' %}
+                                    <span class="badge bg-danger" style="padding: 6px 12px;">已驳回</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 12px; vertical-align: middle;">
+                                {% if violation.status == 'verified' %}
+                                    {% if violation.violation_type == 'no_show' %}
+                                        <span class="text-danger fw-bold">-10分</span>
+                                    {% elif violation.violation_type == 'late_checkin' %}
+                                        <span class="text-danger fw-bold">-5分</span>
+                                    {% elif violation.violation_type == 'early_checkout' %}
+                                        <span class="text-danger fw-bold">-3分</span>
+                                    {% elif violation.violation_type == 'temp_leave_timeout' %}
+                                        <span class="text-danger fw-bold">-3分</span>
+                                    {% elif violation.violation_type == 'checkout_timeout' %}
+                                        <span class="text-danger fw-bold">-3分</span>
+                                    {% elif violation.violation_type == 'damage' %}
+                                        <span class="text-danger fw-bold">-20分</span>
+                                    {% elif violation.violation_type == 'other' %}
+                                        <span class="text-danger fw-bold">-5分</span>
+                                        {% if violation.custom_title %}
+                                        <br><small class="text-muted" style="font-size: 0.75rem;">原因：{{ violation.custom_title }}</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-danger fw-bold">-{{ violation.points_deducted|default:"5" }}分</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                <p class="text-muted mb-0">暂无违规记录</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

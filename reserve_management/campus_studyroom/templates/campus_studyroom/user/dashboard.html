@@ -1,0 +1,203 @@
+{% extends "campus_studyroom/base.html" %}
+{% load tz %}
+
+{% block title %}
+    {% if user.userprofile.role == 'student' %}
+        学生仪表板 - 校园自习室预约系统
+    {% elif user.userprofile.role == 'volunteer' %}
+        志愿者仪表板 - 校园自习室预约系统
+    {% else %}
+        我的仪表板 - 校园自习室预约系统
+    {% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 通用卡片样式 - 保持不变 */
+    .card {
+        border-radius: 10px;
+        transition: transform 0.2s;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+    }
+
+    .badge {
+        font-size: 0.8em;
+        padding: 0.4em 0.8em;
+    }
+
+    .progress {
+        border-radius: 4px;
+    }
+
+    /* 表格样式优化 */
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        color: #666;
+        background-color: #f8f9fa;
+        padding: 0.75rem 1rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* 座位徽章样式 */
+    .seat-badge {
+        background-color: #0d6efd !important;
+        color: white !important;
+        font-size: 0.9em;
+        padding: 0.4em 0.7em;
+        min-width: 60px;
+        text-align: center;
+        border-radius: 6px;
+        font-weight: 500;
+        border: 1px solid #0b5ed7;
+        box-shadow: 0 2px 4px rgba(13, 110, 253, 0.2);
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+        .table th,
+        .table td {
+            padding: 0.5rem;
+            font-size: 0.85rem;
+        }
+    }
+
+    /* 举报入口卡片样式 */
+    .report-entry-card {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .report-entry-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(220, 53, 69, 0.4);
+    }
+
+    .report-entry-card i {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    /* 志愿者特有样式 */
+    .volunteer-badge {
+        background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+
+    .quick-check-btn {
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+
+    .quick-check-btn:hover {
+        background: #219a52;
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="progress-data" data-week-progress="{{ week_progress|default:0 }}" style="display: none;"></div>
+
+<div class="row">
+    <!-- ==================== 左侧：通用信息栏 ==================== -->
+    <div class="col-md-4">
+        <!-- 个人信息卡片（通用） -->
+        {% include "campus_studyroom/snippets/profile_card.html" %}
+
+        <!-- 今日签到区域（通用） -->
+        {% include "campus_studyroom/snippets/today_checkin.html" %}
+
+        <!-- 学习统计卡片（通用） -->
+        {% include "campus_studyroom/snippets/study_stats.html" %}
+    </div>
+
+    <!-- ==================== 右侧：根据角色显示不同内容 ==================== -->
+    <div class="col-md-8">
+        <!-- 快速开始卡片（通用） -->
+        {% include "campus_studyroom/snippets/quick_actions.html" %}
+
+        <!-- 志愿者特有内容：待处理举报和现场检查任务 -->
+        {% if user.userprofile.role == 'volunteer' %}
+            {% include "campus_studyroom/snippets/volunteer_tasks.html" %}
+        {% endif %}
+
+        <!-- 学生特有内容：举报记录摘要 -->
+        {% if user.userprofile.role == 'student' %}
+            {% include "campus_studyroom/snippets/student_reports_summary.html" %}
+        {% endif %}
+
+        <!-- 最近预约（通用） -->
+        {% include "campus_studyroom/snippets/recent_bookings.html" %}
+    </div>
+</div>
+
+<!-- 积分规则提示卡片（通用） -->
+{% include "campus_studyroom/snippets/credit_rules.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // 设置进度条宽度
+        const progressBar = document.getElementById('week-progress-bar');
+        const progressData = document.getElementById('progress-data');
+        const weekProgress = parseFloat(progressData.dataset.weekProgress) || 0;
+        let width = Math.min(Math.max(weekProgress, 0), 100);
+        if (progressBar) {
+            progressBar.style.width = width + '%';
+        }
+
+        // 处理签退按钮的确认
+        document.querySelectorAll('.btn-warning.sign-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                if (!confirm('确定要签退吗？')) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        // 志愿者快速处理按钮
+        document.querySelectorAll('.quick-check-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                if (!confirm('确定要执行现场检查吗？')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

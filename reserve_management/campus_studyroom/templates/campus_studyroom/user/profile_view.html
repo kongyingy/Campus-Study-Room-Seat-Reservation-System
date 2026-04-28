@@ -1,0 +1,187 @@
+<!-- templates/campus_studyroom/user/profile_view.html -->
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}个人资料 - 校园自习室预约系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- 返回按钮 -->
+            <div class="mb-3">
+                <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回仪表盘
+                </a>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-user-circle"></i> 个人资料</h4>
+                    <a href="{% url 'user_profile' %}" class="btn btn-light btn-sm">
+                        <i class="fas fa-edit"></i> 编辑资料
+                    </a>
+                </div>
+                <div class="card-body">
+                    <!-- 限制头像区域的宽度，不占满整行 -->
+                    <div class="d-flex align-items-center mb-4" style="max-width: 400px;">
+                        <!-- 完全复制右上角的 user-avatar 样式 -->
+                        <div class="profile-user-avatar 
+                            {% if user.userprofile.role == 'volunteer' %}volunteer
+                            {% elif user.userprofile.role == 'admin' %}admin
+                            {% elif user.userprofile.role == 'super_admin' %}super_admin
+                            {% endif %}">
+                            {{ user.userprofile.real_name|default:user.username }}
+                        </div>
+                        <div class="ms-3">
+                            <h5 class="mb-1">{{ user.userprofile.real_name|default:user.username }}</h5>
+                            <span class="badge 
+                                {% if user.userprofile.role == 'student' %}bg-info
+                                {% elif user.userprofile.role == 'volunteer' %}" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%); color: white;"
+                                {% elif user.userprofile.role == 'admin' %}" style="background: linear-gradient(135deg, #e67e22 0%, #d35400 100%); color: white;"
+                                {% elif user.userprofile.role == 'super_admin' %}" style="background: linear-gradient(135deg, #c0392b 0%, #962d22 100%); color: white;"
+                                {% endif %}">
+                                {{ user.userprofile.get_role_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 详细信息 - 两列表格 -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td width="40%" class="text-muted">用户名</td>
+                                    <td class="fw-bold">{{ user.username }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">电子邮箱</td>
+                                    <td class="fw-bold">{{ user.email }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">真实姓名</td>
+                                    <td class="fw-bold">{{ user.userprofile.real_name|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">性别</td>
+                                    <td class="fw-bold">{{ user.userprofile.get_gender_display|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">出生日期</td>
+                                    <td class="fw-bold">
+                                        {% if user.userprofile.birth_date %}
+                                            {{ user.userprofile.birth_date|date:"Y年m月d日" }} ({{ user.userprofile.age }}岁)
+                                        {% else %}
+                                            未填写
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td width="40%" class="text-muted">学校</td>
+                                    <td class="fw-bold">{{ user.userprofile.school|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">学号</td>
+                                    <td class="fw-bold">{{ user.userprofile.student_id|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">院系</td>
+                                    <td class="fw-bold">{{ user.userprofile.department|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">专业</td>
+                                    <td class="fw-bold">{{ user.userprofile.major|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">班级</td>
+                                    <td class="fw-bold">{{ user.userprofile.class_name|default:"未填写" }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">联系电话</td>
+                                    <td class="fw-bold">{{ user.userprofile.phone|default:"未填写" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 信用分卡片 -->
+                    <div class="card bg-light mt-3">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-6">
+                                    <small class="text-muted">当前信用分</small>
+                                    <div class="h2 mb-0 text-primary">{{ user.userprofile.credit_score }}</div>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">违规次数</small>
+                                    <div class="h4 mb-0 text-danger">{{ user.userprofile.total_violations }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 志愿者额外信息 -->
+                    {% if user.userprofile.role == 'volunteer' %}
+                    <div class="card mt-3 border-warning">
+                        <div class="card-header bg-warning text-white">
+                            <h6 class="mb-0"><i class="fas fa-hands-helping"></i> 志愿者信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>志愿服务时长：</strong> {{ user.userprofile.volunteer_hours }} 小时</p>
+                            <p><strong>负责区域：</strong> 
+                                {% if user.userprofile.volunteer_areas %}
+                                    {% for area in user.userprofile.volunteer_areas.split %}
+                                        自习室{{ area }}{% if not forloop.last %}、{% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    未分配
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 完全复制 base.html 中的 user-avatar 样式 */
+    .profile-user-avatar {
+        min-width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+        padding: 0 12px;
+        white-space: nowrap;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    }
+    
+    .profile-user-avatar.volunteer {
+        background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+    }
+    
+    .profile-user-avatar.admin {
+        background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+    }
+    
+    .profile-user-avatar.super_admin {
+        background: linear-gradient(135deg, #c0392b 0%, #962d22 100%);
+    }
+    
+    .table-borderless td {
+        padding: 0.5rem 0;
+        border: none;
+    }
+</style>
+{% endblock %}

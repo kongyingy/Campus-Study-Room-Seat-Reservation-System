@@ -1,0 +1,147 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}信用分记录{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0"><i class="fas fa-coins"></i> 我的信用分</h3>
+        </div>
+        <div class="card-body">
+            <!-- 信用分和状态卡片 -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card text-center bg-light">
+                        <div class="card-body">
+                            <h5>当前信用分</h5>
+                            <h2 class="text-primary">{{ user.userprofile.credit_score }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card text-center bg-light">
+                        <div class="card-body">
+                            <h5>预约状态</h5>
+                            {% if user.userprofile.can_book %}
+                                <h3 class="text-success">✅ 可预约</h3>
+                            {% else %}
+                                <h3 class="text-danger">❌ 禁止预约</h3>
+                                {% if user.userprofile.ban_until %}
+                                    <small class="text-muted">解封日期: {{ user.userprofile.ban_until }}</small>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 信用分变动记录表格 -->
+            <h4 class="mt-4 mb-3">信用分变动记录</h4>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" style="width: 100%;">
+                    <thead class="table-light">
+                        <tr style="background-color: #f8f9fa;">
+                            <th style="width: 25%;">时间</th>
+                            <th style="width: 15%;">变动积分</th>
+                            <th style="width: 45%;">原因</th>
+                            <th style="width: 15%;">变动后积分</th>
+                         </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in credit_logs %}
+                        <tr>
+                            <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+                            <td>
+                                {% if log.points_change > 0 %}
+                                    <span class="text-success fw-bold">+{{ log.points_change }}</span>
+                                {% else %}
+                                    <span class="text-danger fw-bold">{{ log.points_change }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ log.reason }}</td>
+                            <td class="fw-bold">{{ log.new_score }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">暂无信用分变动记录</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 引用积分规则组件 -->
+            {% include "campus_studyroom/snippets/credit_rules.html" %}
+            
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 表格样式优化 */
+    .table-responsive {
+        overflow-x: auto;
+    }
+    
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1rem;
+        background-color: transparent;
+    }
+    
+    .table th,
+    .table td {
+        padding: 12px 15px;
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+    }
+    
+    .table tbody tr:hover {
+        background-color: #f5f5f5;
+    }
+    
+    /* 状态颜色 */
+    .text-success {
+        color: #28a745 !important;
+    }
+    
+    .text-danger {
+        color: #dc3545 !important;
+    }
+    
+    .fw-bold {
+        font-weight: 600 !important;
+    }
+    
+    /* 卡片样式 */
+    .card {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+    }
+    
+    .card-header {
+        border-bottom: 1px solid #e0e0e0;
+        padding: 1rem 1.5rem;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .table th,
+        .table td {
+            padding: 8px 10px;
+            font-size: 0.85rem;
+        }
+    }
+</style>
+{% endblock %}

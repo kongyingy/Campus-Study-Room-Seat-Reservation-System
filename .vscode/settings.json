@@ -1,0 +1,15 @@
+{
+    // 为Django模板文件关闭JavaScript验证
+    "[html]": {
+        "javascript.validate.enable": false
+    },
+    "[django-html]": {
+        "javascript.validate.enable": false
+    },
+    // 或者更通用的设置
+    "javascript.validate.enable": false,
+    "typescript.validate.enable": false,
+    // 针对Django模板的插件设置
+    "Django.restrictTemplateVars": false,
+    "Django.autoClosingTags": true
+}

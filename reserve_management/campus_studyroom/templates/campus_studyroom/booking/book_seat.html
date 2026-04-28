@@ -1,0 +1,428 @@
+{% extends "campus_studyroom/base.html" %}
+{% load tz %}
+
+{% block title %}确认预约 - 座位 {{ seat.seat_number }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="mb-3">
+        <a href="{% url 'select_seat' seat.study_room.id %}?date={{ initial_date }}&start={{ initial_start }}&end={{ initial_end }}" 
+           class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> 返回选座
+        </a>
+        <a href="{% url 'studyroom_list' %}" class="btn btn-outline-primary ms-2">
+            <i class="fas fa-door-open"></i> 自习室列表
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h2 class="mb-0 text-primary">
+                <i class="fas fa-calendar-check"></i> 确认预约
+                <small class="float-end text-secondary">{{ seat.study_room.name }}</small>
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-lg-5 mb-4 mb-lg-0">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-white border-bottom">
+                            <h4 class="mb-0 text-success"><i class="fas fa-info-circle"></i> 座位信息</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center mb-3">
+                                <div class="display-4 text-success">
+                                    <i class="fas fa-chair"></i>
+                                </div>
+                                <h3 class="mt-2">{{ seat.seat_number }}</h3>
+                                <p class="text-muted">第{{ seat.row }}排 第{{ seat.column }}列</p>
+                            </div>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%"><i class="fas fa-building"></i> 自习室：</th>
+                                    <td>{{ seat.study_room.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th><i class="fas fa-map-marker-alt"></i> 位置：</th>
+                                    <td>{{ seat.study_room.location }}</td>
+                                </tr>
+                                <tr>
+                                    <th><i class="fas fa-clock"></i> 开放时间：</th>
+                                    <td>
+                                        {% if seat.study_room.open_time %}{{ seat.study_room.open_time|time:"H:i" }}{% else %}08:00{% endif %} -
+                                        {% if seat.study_room.close_time %}{{ seat.study_room.close_time|time:"H:i" }}{% else %}22:00{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th><i class="fas fa-circle"></i> 状态：</th>
+                                    <td>
+                                        {% if seat.status == 'maintenance' %}
+                                            <span class="text-danger"><i class="fas fa-tools"></i> 维修中</span>
+                                        {% else %}
+                                            <span class="text-success"><i class="fas fa-check-circle"></i> 可预约</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-white border-bottom">
+                            <h4 class="mb-0 text-info"><i class="fas fa-calendar-alt"></i> 预约信息确认</h4>
+                        </div>
+                        <div class="card-body">
+                            {% if seat.status == 'maintenance' %}
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle"></i> 该座位正在维修中，无法预约。
+                                </div>
+                                <a href="{% url 'select_seat' seat.study_room.id %}" class="btn btn-primary">
+                                    <i class="fas fa-arrow-left"></i> 返回选座
+                                </a>
+                            {% else %}
+                                <form method="post" id="bookingForm">
+                                    {% csrf_token %}
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-calendar-day"></i> 预约日期
+                                        </label>
+                                        <div class="p-3 bg-light rounded-3">
+                                            <span class="fs-5 fw-bold text-primary" id="display_date"></span>
+                                            <input type="hidden" id="booking_date" name="booking_date" value="{{ initial_date|default:today|date:'Y-m-d' }}">
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-4">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">
+                                                <i class="fas fa-play-circle"></i> 开始时间
+                                            </label>
+                                            <div class="p-3 bg-light rounded-3 text-center">
+                                                <span class="fs-3 fw-bold text-success" id="display_start_time"></span>
+                                                <input type="hidden" id="start_time" name="start_time" value="{{ initial_start|default:'09:00' }}">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-bold">
+                                                <i class="fas fa-stop-circle"></i> 结束时间
+                                            </label>
+                                            <div class="p-3 bg-light rounded-3 text-center">
+                                                <span class="fs-3 fw-bold text-danger" id="display_end_time"></span>
+                                                <input type="hidden" id="end_time" name="end_time" value="{{ initial_end|default:'11:00' }}">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-hourglass-half"></i> 预约时长
+                                        </label>
+                                        <div class="p-3 bg-light rounded-3 text-center">
+                                            <span class="fs-4 fw-bold text-info" id="display_duration"></span>
+                                            <input type="hidden" id="duration" name="duration" value="{{ initial_duration }}">
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label for="notes" class="form-label fw-bold">
+                                            <i class="fas fa-sticky-note"></i> 备注（可选）
+                                        </label>
+                                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                                  placeholder="请输入备注信息（如：靠窗、安静等）..." 
+                                                  style="background-color: #fef9e6;"></textarea>
+                                    </div>
+
+                                    <div class="alert alert-info">
+                                        <h5><i class="fas fa-lightbulb"></i> 预约须知</h5>
+                                        <ul class="mb-0 small">
+                                            <li>请提前10分钟到达自习室签到</li>
+                                            <li>预约开始后30分钟内未签到，预约将自动取消</li>
+                                            <li>如需取消预约，请在预约开始前1小时操作</li>
+                                            <li>单次预约时长：1-4小时</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="d-flex justify-content-end gap-2 mt-4">
+                                        <a href="{% url 'select_seat' seat.study_room.id %}?date={{ initial_date }}&start={{ initial_start }}&end={{ initial_end }}" 
+                                           class="btn btn-outline-secondary px-4">
+                                            <i class="fas fa-times"></i> 取消
+                                        </a>
+                                        <button type="submit" class="btn btn-primary px-5">
+                                            <i class="fas fa-check-circle"></i> 确认预约
+                                        </button>
+                                    </div>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let initialDate = urlParams.get('date');
+        let initialStart = urlParams.get('start');
+        let initialEnd = urlParams.get('end');
+        
+        if (!initialDate) {
+            initialDate = "{{ initial_date|default:'' }}";
+        }
+        if (!initialStart) {
+            initialStart = "{{ initial_start|default:'' }}";
+        }
+        if (!initialEnd) {
+            initialEnd = "{{ initial_end|default:'' }}";
+        }
+        
+        console.log('========== 调试信息 ==========');
+        console.log('URL参数 date:', urlParams.get('date'));
+        console.log('URL参数 start:', urlParams.get('start'));
+        console.log('URL参数 end:', urlParams.get('end'));
+        console.log('最终 initialDate:', initialDate);
+        console.log('最终 initialStart:', initialStart);
+        console.log('最终 initialEnd:', initialEnd);
+        console.log('==============================');
+        
+        function formatDate(dateStr) {
+            if (!dateStr || dateStr === '') {
+                console.log('日期为空！');
+                return '未选择日期';
+            }
+            try {
+                const date = new Date(dateStr);
+                if (isNaN(date.getTime())) {
+                    console.log('无效日期:', dateStr);
+                    return '日期格式错误';
+                }
+                const today = new Date();
+                const tomorrow = new Date(today);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                
+                const year = date.getFullYear();
+                const month = date.getMonth() + 1;
+                const day = date.getDate();
+                const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                const weekday = weekdays[date.getDay()];
+                
+                if (date.toDateString() === today.toDateString()) {
+                    return `${year}年${month}月${day}日 ${weekday} (今天)`;
+                } else if (date.toDateString() === tomorrow.toDateString()) {
+                    return `${year}年${month}月${day}日 ${weekday} (明天)`;
+                } else {
+                    return `${year}年${month}月${day}日 ${weekday}`;
+                }
+            } catch(e) {
+                console.log('格式化日期出错:', e);
+                return '日期格式错误';
+            }
+        }
+        
+        function calculateDuration(start, end) {
+            if (!start || !end) return 0;
+            try {
+                const [startHour, startMinute] = start.split(':').map(Number);
+                const [endHour, endMinute] = end.split(':').map(Number);
+                const totalMinutes = (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
+                return totalMinutes / 60;
+            } catch(e) {
+                return 0;
+            }
+        }
+        
+        const displayDate = document.getElementById('display_date');
+        const displayStart = document.getElementById('display_start_time');
+        const displayEnd = document.getElementById('display_end_time');
+        const displayDuration = document.getElementById('display_duration');
+        
+        const bookingDateInput = document.getElementById('booking_date');
+        const startTimeInput = document.getElementById('start_time');
+        const endTimeInput = document.getElementById('end_time');
+        
+        if (bookingDateInput) {
+            bookingDateInput.value = initialDate;
+        }
+        if (startTimeInput) {
+            startTimeInput.value = initialStart;
+        }
+        if (endTimeInput) {
+            endTimeInput.value = initialEnd;
+        }
+        
+        if (displayDate) displayDate.textContent = formatDate(initialDate);
+        if (displayStart) displayStart.textContent = initialStart;
+        if (displayEnd) displayEnd.textContent = initialEnd;
+        
+        const duration = calculateDuration(initialStart, initialEnd);
+        if (displayDuration) displayDuration.textContent = duration.toFixed(1) + '小时';
+        
+        const form = document.getElementById('bookingForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const start = document.getElementById('start_time').value;
+                const end = document.getElementById('end_time').value;
+                const date = document.getElementById('booking_date').value;
+                
+                console.log('提交时 - 日期:', date, '开始:', start, '结束:', end);
+                
+                if (start && end && date) {
+                    const startDate = new Date(date + 'T' + start);
+                    const endDate = new Date(date + 'T' + end);
+                    const duration = (endDate - startDate) / 60000;
+                    
+                    if (endDate <= startDate) {
+                        e.preventDefault();
+                        alert('结束时间必须晚于开始时间！');
+                    } else if (duration > 240) {
+                        e.preventDefault();
+                        alert('单次预约时长不能超过4小时！');
+                    } else if (duration < 60) {
+                        e.preventDefault();
+                        alert('单次预约时长不能少于1小时！');
+                    }
+                } else {
+                    console.log('缺少必要参数:', {date, start, end});
+                }
+            });
+        }
+        
+        console.log('页面加载完成，显示的日期:', formatDate(initialDate));
+    });
+</script>
+
+<style>
+    .card {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e0e0e0;
+    }
+    
+    .card-header {
+        border-bottom: 1px solid #e0e0e0;
+        padding: 1rem 1.5rem;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+
+    .btn-primary {
+        background: linear-gradient(135deg, #1976d2 0%, #0b5e9e 100%);
+        border: none;
+        border-radius: 8px;
+        padding: 0.5rem 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+    }
+    
+    .btn-outline-secondary {
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-outline-secondary:hover {
+        transform: translateY(-2px);
+    }
+    
+
+    .bg-light {
+        background-color: #f8f9fa !important;
+    }
+    
+    .rounded-3 {
+        border-radius: 12px !important;
+    }
+    
+
+    .fs-3 {
+        font-size: 1.75rem !important;
+    }
+    
+    .fs-4 {
+        font-size: 1.5rem !important;
+    }
+    
+    .fs-5 {
+        font-size: 1.1rem !important;
+    }
+    
+    .text-primary {
+        color: #1976d2 !important;
+    }
+    
+    .text-success {
+        color: #28a745 !important;
+    }
+    
+    .text-danger {
+        color: #dc3545 !important;
+    }
+    
+    .text-info {
+        color: #17a2b8 !important;
+    }
+    
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+        border-color: #1976d2;
+        box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: none;
+    }
+    
+    .alert-success {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    .alert-info {
+        background-color: #e3f2fd;
+        color: #0b5e9e;
+    }
+    
+
+    .table-borderless td, .table-borderless th {
+        border: none;
+        padding: 0.5rem 0;
+    }
+    
+
+    @media (max-width: 768px) {
+        .fs-3 {
+            font-size: 1.25rem !important;
+        }
+        
+        .fs-4 {
+            font-size: 1.2rem !important;
+        }
+        
+        .card-header {
+            padding: 0.75rem 1rem;
+        }
+        
+        .card-body {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}

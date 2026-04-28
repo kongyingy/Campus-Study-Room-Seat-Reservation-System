@@ -1,0 +1,160 @@
+{% extends "campus_studyroom/base.html" %}
+
+{% block title %}我的申请 - 校园自习室预约系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 返回按钮 -->
+    <div class="mb-3">
+        <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> 返回仪表盘
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0"><i class="fas fa-file-alt"></i> 我的申请</h4>
+        </div>
+        <div class="card-body">
+            <!-- 如果没有申请记录，显示申请入口 -->
+            {% if not has_application %}
+            <div class="text-center py-5">
+                <i class="fas fa-hands-helping fa-4x text-muted mb-3"></i>
+                <h5>暂无申请记录</h5>
+                <p class="text-muted">想要成为志愿者？点击下方按钮申请</p>
+                <a href="{% url 'apply_volunteer' %}" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> 申请成为志愿者
+                </a>
+            </div>
+            
+            <!-- 如果有申请记录，显示申请状态 -->
+            {% else %}
+            <div class="application-status">
+                <!-- 申请状态卡片 -->
+                <div class="row mb-4">
+                    <div class="col-md-6 offset-md-3">
+                        <div class="card text-center">
+                            <div class="card-header 
+                                {% if application.status == 'pending' %}bg-warning
+                                {% elif application.status == 'primary_passed' %}bg-info
+                                {% elif application.status == 'final_passed' %}bg-success
+                                {% elif application.status == 'primary_rejected' or application.status == 'final_rejected' %}bg-danger
+                                {% endif %} text-white">
+                                <h5 class="mb-0">申请状态</h5>
+                            </div>
+                            <div class="card-body">
+                                <!-- 状态图标 -->
+                                <div class="mb-3">
+                                    {% if application.status == 'pending' %}
+                                    <i class="fas fa-clock fa-4x text-warning"></i>
+                                    {% elif application.status == 'primary_passed' %}
+                                    <i class="fas fa-check-circle fa-4x text-info"></i>
+                                    {% elif application.status == 'final_passed' %}
+                                    <i class="fas fa-check-circle fa-4x text-success"></i>
+                                    {% elif application.status == 'primary_rejected' or application.status == 'final_rejected' %}
+                                    <i class="fas fa-times-circle fa-4x text-danger"></i>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- 状态文字 -->
+                                <h4 class="mb-3">
+                                    {% if application.status == 'pending' %}
+                                    等待初审
+                                    {% elif application.status == 'primary_passed' %}
+                                    初审通过，等待终审
+                                    {% elif application.status == 'final_passed' %}
+                                    审核通过，您已成为志愿者
+                                    {% elif application.status == 'primary_rejected' %}
+                                    初审未通过
+                                    {% elif application.status == 'final_rejected' %}
+                                    终审未通过
+                                    {% endif %}
+                                </h4>
+                                
+                                <!-- 申请时间 -->
+                                <p class="text-muted">
+                                    申请时间：{{ application.created_at|date:"Y-m-d H:i" }}
+                                </p>
+                                
+                                <!-- 审核意见 -->
+                                {% if application.primary_notes %}
+                                <div class="alert alert-info mt-3">
+                                    <strong>初审意见：</strong><br>
+                                    {{ application.primary_notes }}
+                                </div>
+                                {% endif %}
+                                
+                                {% if application.final_notes %}
+                                <div class="alert alert-info mt-3">
+                                    <strong>终审意见：</strong><br>
+                                    {{ application.final_notes }}
+                                </div>
+                                {% endif %}
+                                
+                                <!-- 操作按钮 -->
+                                {% if application.status == 'final_passed' %}
+                                <a href="{% url 'volunteer_dashboard' %}" class="btn btn-success">
+                                    <i class="fas fa-tachometer-alt"></i> 进入志愿者仪表盘
+                                </a>
+                                {% elif application.status == 'primary_rejected' or application.status == 'final_rejected' %}
+                                <a href="{% url 'apply_volunteer' %}" class="btn btn-primary mt-3">
+                                    <i class="fas fa-redo"></i> 重新申请
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 申请详情 -->
+                <div class="card mt-3">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0">申请详情</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="30%">真实姓名：</th>
+                                <td>{{ application.real_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>学号：</th>
+                                <td>{{ application.student_id }}</td>
+                            </tr>
+                            <tr>
+                                <th>院系：</th>
+                                <td>{{ application.department }}</td>
+                            </tr>
+                            <tr>
+                                <th>联系电话：</th>
+                                <td>{{ application.phone }}</td>
+                            </tr>
+                            <tr>
+                                <th>申请理由：</th>
+                                <td>{{ application.motivation|linebreaks }}</td>
+                            </tr>
+                            {% if application.experience %}
+                            <tr>
+                                <th>相关经历：</th>
+                                <td>{{ application.experience|linebreaks }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <th>可服务时间：</th>
+                                <td>{{ application.available_time }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-borderless td, .table-borderless th {
+        padding: 0.75rem 0;
+    }
+</style>
+{% endblock %}

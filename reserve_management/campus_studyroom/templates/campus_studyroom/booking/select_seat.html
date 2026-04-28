@@ -1,0 +1,1207 @@
+{% extends "campus_studyroom/base.html" %}
+{% load static %}
+
+{% block title %}选择座位 - {{ studyroom.name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a href="{% url 'studyroom_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回自习室列表
+                </a>
+                <a href="{% url 'home' %}" class="btn btn-outline-primary ms-2">
+                    <i class="fas fa-home"></i> 返回首页
+                </a>
+            </div>
+            <div class="text-end">
+                <h4 class="mb-0">{{ studyroom.name }}</h4>
+                <small class="text-muted">{{ studyroom.location }}</small>
+            </div>
+        </div>
+    </div>
+
+    {% if user_bookings_today %}
+    <div class="alert alert-info mb-3">
+        <i class="fas fa-info-circle"></i> 
+        <strong>您今天已有以下预约：</strong>
+        <ul class="mb-0 mt-2">
+            {% for booking in user_bookings_today %}
+            <li>
+                {{ booking.study_room.name }} - 座位{{ booking.seat.seat_number }}
+                {{ booking.start_time|time:"H:i" }}-{{ booking.end_time|time:"H:i" }}
+                <span class="badge {% if booking.status == 'reserved' %}bg-warning{% else %}bg-success{% endif %}">
+                    {{ booking.get_status_display }}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header bg-white">
+            <h2 class="mb-0 text-primary">
+                <i class="fas fa-theater-masks"></i> 选择座位
+                <small class="float-end text-muted">座位编号：行号+列号（如11=第1排第1列）</small>
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <div class="time-selector mb-4">
+                <h5 class="mb-3"><i class="fas fa-clock text-primary"></i> 选择时间段</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded-3">
+                            <label class="form-label fw-bold mb-2">
+                                <i class="fas fa-calendar-alt text-success me-1"></i> 日期
+                            </label>
+                            <input type="date" id="date" class="form-control form-control-lg" 
+                                   value="{{ selected_date }}" 
+                                   min="{{ today|date:'Y-m-d' }}"
+                                   max="{{ max_booking_date|date:'Y-m-d' }}">
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar-check me-1"></i> 
+                                    可预约未来 {{ max_advance_days }} 天
+                                    {% if user_role == 'volunteer' %}
+                                        <span class="badge bg-info ms-1">志愿者</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary ms-1">学生</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded-3">
+                            <label class="form-label fw-bold mb-2">
+                                <i class="fas fa-hourglass-start text-warning me-1"></i> 开始时间
+                            </label>
+                            <select id="start" class="form-select form-select-lg">
+                                {% for time in hour_options %}
+                                    {% if selected_date == today|date:"Y-m-d" %}
+                                        {% if time >= current_time %}
+                                            <option value="{{ time }}" {% if time == selected_start %}selected{% endif %}>{{ time }}</option>
+                                        {% endif %}
+                                    {% else %}
+                                        <option value="{{ time }}" {% if time == selected_start %}selected{% endif %}>{{ time }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                            <div class="mt-2">
+                                <small class="{% if selected_date == today|date:'Y-m-d' %}text-warning{% else %}text-muted{% endif %}" id="time_limit_hint">
+                                    {% if selected_date == today|date:"Y-m-d" %}
+                                        {% if current_time < close_time|time:"H:i" %}
+                                            <i class="fas fa-clock me-1"></i> 当前时间: <strong>{{ current_time }}</strong>
+                                            <span class="d-block">只能选择之后的时间</span>
+                                        {% else %}
+                                            <i class="fas fa-ban me-1 text-danger"></i> 
+                                            <strong class="text-danger">自习室已关闭（{{ close_time|time:"H:i" }}）</strong>
+                                            <span class="d-block">今天无法预约，请选择其他日期</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <i class="fas fa-calendar-alt me-1"></i> 未来日期可选择任意时间段
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded-3">
+                            <label class="form-label fw-bold mb-2">
+                                <i class="fas fa-hourglass-half text-info me-1"></i> 时长
+                            </label>
+                            <select id="duration" class="form-select form-select-lg">
+                                {% for d in durations %}
+                                <option value="{{ d }}" {% if d == 2 %}selected{% endif %}>{{ d }}小时</option>
+                                {% endfor %}
+                            </select>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-lightbulb me-1"></i> 建议选择2-3小时
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-4">
+                    <button class="btn btn-primary btn-lg px-5" id="check-availability">
+                        <i class="fas fa-search me-2"></i> 查看可用座位
+                    </button>
+                </div>
+                <div class="mt-3 text-center" id="current-display-area">
+                    <div class="alert alert-info border-0" style="background-color: #e3f2fd;">
+                        <i class="fas fa-info-circle me-2 text-primary"></i> 
+                        当前显示 <strong id="display-date">{{ selected_date }}</strong> 
+                        <strong class="text-primary" id="display-start">{{ selected_start }}</strong>-<strong class="text-primary" id="display-end">{{ selected_end }}</strong> 的可用座位
+                    </div>
+                </div>
+            </div>
+
+            <div class="screen-area mb-5 text-center">
+                <div class="screen mx-auto" style="
+                    background: linear-gradient(180deg, #666, #333);
+                    color: white;
+                    padding: 15px 30px;
+                    border-radius: 10px;
+                    display: inline-block;
+                    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                    text-align: center;
+                ">
+                    <i class="fas fa-chalkboard-teacher fa-2x"></i>
+                    <div class="mt-2">讲台/屏幕区域</div>
+                    <div class="mt-1 small">面向讲台方向</div>
+                </div>
+                <div class="mt-2 text-muted">
+                    <i class="fas fa-info-circle"></i> 座位编号规则：行号+列号（如11=第1排第1列）
+                </div>
+            </div>
+
+            <div class="classroom-layout">
+                <div class="windows-side">
+                    <div class="windows-container">
+                        <div class="window-title">
+                            <div class="window-chinese">
+                                <span class="window-char">窗</span>
+                                <span class="window-char">户</span>
+                                <span class="window-char">区</span>
+                                <span class="window-char">域</span>
+                            </div>
+                            <i class="fas fa-window-maximize window-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="seating-area">
+                    <div id="seat-map-container">
+                        {% include "campus_studyroom/booking/seat_map.html" %}
+                    </div>
+                </div>
+
+                <div class="wall-side">
+                    <div class="wall-container">
+                        <div class="wall-title">
+                            <div class="wall-chinese">
+                                <span class="wall-char">墙</span>
+                                <span class="wall-char">面</span>
+                                <span class="wall-char">区</span>
+                                <span class="wall-char">域</span>
+                            </div>
+                            <i class="fas fa-wall wall-icon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="classroom-layout-info mt-4 p-4"
+                style="background-color: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
+                <h6 class="mb-3 text-center"><i class="fas fa-map-marked-alt"></i> 教室布局说明</h6>
+                <div class="layout-legend">
+                    <div class="layout-legend-item">
+                        <div class="layout-indicator">
+                            <div class="layout-icon window-icon">
+                                <i class="fas fa-window-maximize"></i>
+                            </div>
+                        </div>
+                        <div class="layout-text">
+                            <div class="fw-bold">左侧窗户</div>
+                            <div class="small text-muted">自然采光，视野开阔</div>
+                        </div>
+                    </div>
+                    <div class="layout-legend-item">
+                        <div class="layout-indicator">
+                            <div class="layout-icon seat-icon">
+                                <div class="mini-seat available">
+                                    <div class="mini-seat-number">11</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layout-text">
+                            <div class="fw-bold">座位区域</div>
+                            <div class="small text-muted">绿色表示该时间段可用</div>
+                        </div>
+                    </div>
+                    <div class="layout-legend-item">
+                        <div class="layout-indicator">
+                            <div class="layout-icon wall-icon">
+                                <i class="fas fa-wall"></i>
+                            </div>
+                        </div>
+                        <div class="layout-text">
+                            <div class="fw-bold">右侧墙面</div>
+                            <div class="small text-muted">教室内侧墙面</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="legend mt-4 p-4"
+                style="background-color: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
+                <h6 class="mb-3 text-center"><i class="fas fa-key"></i> 座位状态图例</h6>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-seat available">
+                            <div class="legend-number">11</div>
+                        </div>
+                        <div class="legend-text">
+                            <strong>可用座位</strong>
+                            <div class="small text-muted">当前时间段可预约</div>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat unavailable">
+                            <div class="legend-number">12</div>
+                        </div>
+                        <div class="legend-text">
+                            <strong>已被预约</strong>
+                            <div class="small text-muted">该时间段已被他人预约</div>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-seat maintenance">
+                            <div class="legend-number">
+                                <i class="fas fa-tools"></i>
+                            </div>
+                        </div>
+                        <div class="legend-text">
+                            <strong>维修中</strong>
+                            <div class="small text-muted">暂时不可用</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-info-circle"></i> 自习室信息</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-clock text-warning"></i> 开放时间:
+                            {% if studyroom.open_time %}
+                            {{ studyroom.open_time|time:"H:i" }}
+                            {% else %}
+                            08:00
+                            {% endif %}
+                            -
+                            {% if studyroom.close_time %}
+                            {{ studyroom.close_time|time:"H:i" }}
+                            {% else %}
+                            22:00
+                            {% endif %}
+                        </li>
+                        <li><i class="fas fa-door-open text-success"></i> 当前状态: 
+                            {% if studyroom.is_open_now %}
+                                <span class="badge bg-success">开放中</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已关闭</span>
+                            {% endif %}
+                        </li>
+                        <li><i class="fas fa-chair text-primary"></i> 总座位数: {{ seats.count }}</li>
+                        <li><i class="fas fa-hashtag text-info"></i> 编号规则: 行号+列号（11=第1排第1列）</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h5><i class="fas fa-lightbulb"></i> 温馨提示</h5>
+                    <ul class="small">
+                        <li>点击<strong class="text-success">绿色可用座位</strong>进行预约</li>
+                        <li>座位编号示例：11=第1排第1列，12=第1排第2列</li>
+                        <li>选择不同时间段，座位可用性会动态变化</li>
+                        <li><strong class="text-warning">今天不能预约已经过去的时间</strong></li>
+                        <li>请提前10分钟到达自习室签到</li>
+                        <li>预约后请按时签到，超时可能影响信用分</li>
+                        <li>保持安静，手机调至静音</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .classroom-layout {
+        display: flex;
+        margin: 20px 0;
+        min-height: 500px;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        overflow: hidden;
+        background-color: #fff;
+    }
+
+    .windows-side {
+        width: 80px;
+        background-color: #e8f4fd;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px 5px;
+        border-right: 2px solid #90caf9;
+    }
+
+    .windows-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: center;
+    }
+
+    .window-title {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .window-chinese {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .window-char {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #1976d2;
+        line-height: 1.5;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .window-icon {
+        font-size: 1.8em;
+        color: #1976d2;
+        opacity: 0.8;
+    }
+
+    .seating-area {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        max-height: 500px;
+        background-color: #fff;
+    }
+
+    .wall-side {
+        width: 80px;
+        background-color: #f5f5f5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 15px 5px;
+    }
+
+    .wall-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: center;
+    }
+
+    .wall-title {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .wall-chinese {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .wall-char {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #616161;
+        line-height: 1.5;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .wall-icon {
+        font-size: 1.8em;
+        color: #757575;
+        opacity: 0.8;
+    }
+
+    .seat-row {
+        margin-bottom: 25px;
+    }
+
+    .row-seats-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .row-label-container {
+        flex-shrink: 0;
+        width: 80px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .row-label-text {
+        font-size: 1em;
+        padding: 8px 12px;
+    }
+
+    .seats-row {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 10px 0;
+        min-height: 80px;
+    }
+
+    .seat {
+        margin: 0 5px;
+        flex-shrink: 0;
+    }
+
+    .seat-btn {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .seat-btn.available {
+        background-color: #28a745;
+        border-color: #1e7e34;
+        color: white;
+    }
+
+    .seat-btn.available:hover {
+        background-color: #218838;
+        transform: scale(1.05);
+        box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+    }
+
+    .seat-btn.unavailable {
+        background-color: #ffc107;
+        border-color: #e0a800;
+        cursor: not-allowed;
+        color: #333;
+    }
+
+    .seat-btn.unavailable:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .seat-btn.maintenance {
+        background-color: #6c757d;
+        border-color: #545b62;
+        cursor: not-allowed;
+        color: white;
+    }
+
+    .seat-number {
+        font-size: 1.2em;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    .seat-position {
+        font-size: 0.75em;
+        opacity: 0.9;
+        line-height: 1;
+        margin-top: 3px;
+    }
+
+    .aisle {
+        margin: 0 10px;
+        flex-shrink: 0;
+    }
+
+    .aisle-content {
+        width: 60px;
+        height: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #dee2e6;
+        border-radius: 5px;
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .aisle-content i {
+        font-size: 1.2em;
+        margin-bottom: 3px;
+    }
+
+    .aisle-content .small {
+        font-size: 0.8em;
+    }
+
+    .screen-area {
+        text-align: center;
+    }
+
+    .screen {
+        display: inline-block;
+    }
+
+    .layout-legend {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 30px;
+    }
+
+    .layout-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 200px;
+    }
+
+    .layout-indicator {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+    }
+
+    .layout-icon.window-icon {
+        background-color: #e8f4fd;
+        color: #1976d2;
+        border: 2px solid #90caf9;
+        font-size: 1.5em;
+    }
+
+    .layout-icon.seat-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mini-seat {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid;
+    }
+
+    .mini-seat.available {
+        background-color: #28a745;
+        border-color: #1e7e34;
+        color: white;
+    }
+
+    .mini-seat-number {
+        font-size: 0.9em;
+        font-weight: bold;
+    }
+
+    .layout-icon.wall-icon {
+        background-color: #f5f5f5;
+        color: #757575;
+        border: 2px solid #bdbdbd;
+        font-size: 1.5em;
+    }
+
+    .layout-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .legend-items {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 150px;
+    }
+
+    .legend-seat {
+        width: 50px;
+        height: 50px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid;
+    }
+
+    .legend-seat.available {
+        background-color: #28a745;
+        border-color: #1e7e34;
+        color: white;
+    }
+
+    .legend-seat.unavailable {
+    background-color: #ffc107;
+    border-color: #e0a800;
+    color: #333;
+}
+
+    .legend-seat.maintenance {
+        background-color: #6c757d;
+        border-color: #545b62;
+        color: white;
+    }
+
+    .legend-number {
+        font-size: 1em;
+        font-weight: bold;
+    }
+
+    .legend-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #1976d2 0%, #0b5e9e 100%);
+        border: none;
+        border-radius: 10px;
+        padding: 0.75rem 2rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 5px rgba(25, 118, 210, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(25, 118, 210, 0.4);
+    }
+
+    .btn-primary:active {
+        transform: translateY(0);
+    }
+
+    .time-selector .border {
+        border-color: #e0e0e0 !important;
+        transition: all 0.3s ease;
+        background-color: #fff;
+    }
+
+    .time-selector .border:hover {
+        border-color: #1976d2 !important;
+        box-shadow: 0 2px 8px rgba(25, 118, 210, 0.1);
+    }
+
+    .form-select-lg, .form-control-lg {
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+    }
+
+    .form-select-lg:focus, .form-control-lg:focus {
+        border-color: #1976d2;
+        box-shadow: 0 0 0 0.2rem rgba(25, 118, 210, 0.25);
+    }
+
+    .alert-info {
+        background-color: #e3f2fd;
+        border: none;
+        border-radius: 12px;
+        color: #0b5e9e;
+    }
+
+    @media (max-width: 992px) {
+        .classroom-layout {
+            flex-direction: column;
+            min-height: auto;
+        }
+
+        .windows-side,
+        .wall-side {
+            width: 100%;
+            height: 70px;
+            flex-direction: row;
+            padding: 10px;
+        }
+
+        .windows-container,
+        .wall-container {
+            flex-direction: row;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .window-title,
+        .wall-title {
+            flex-direction: row;
+            gap: 20px;
+        }
+
+        .window-chinese,
+        .wall-chinese {
+            flex-direction: row;
+            margin-bottom: 0;
+            gap: 10px;
+        }
+
+        .window-char,
+        .wall-char {
+            line-height: 1;
+        }
+
+        .seating-area {
+            max-height: 400px;
+        }
+
+        .row-seats-container {
+            gap: 10px;
+        }
+
+        .row-label-container {
+            width: 70px;
+        }
+
+        .layout-legend {
+            gap: 20px;
+        }
+
+        .layout-legend-item {
+            min-width: 180px;
+        }
+
+        .legend-items {
+            gap: 15px;
+        }
+
+        .legend-item {
+            min-width: 140px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .seat-btn {
+            width: 60px;
+            height: 60px;
+        }
+
+        .seat-number {
+            font-size: 1em;
+        }
+
+        .seat-position {
+            font-size: 0.7em;
+        }
+
+        .aisle-content {
+            width: 50px;
+            height: 60px;
+        }
+
+        .layout-legend {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .layout-legend-item {
+            min-width: auto;
+            width: 100%;
+        }
+
+        .legend-items {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .legend-item {
+            min-width: auto;
+            width: 100%;
+        }
+
+        .windows-side,
+        .wall-side {
+            height: 60px;
+        }
+
+        .window-char,
+        .wall-char {
+            font-size: 1em;
+        }
+
+        .window-icon,
+        .wall-icon {
+            font-size: 1.5em;
+        }
+
+        .row-seats-container {
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .row-label-container {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .seats-row {
+            width: 100%;
+        }
+    }
+
+    .seats-row::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .seats-row::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .seats-row::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+
+    .seats-row::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+
+    .seating-area::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .seating-area::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .seating-area::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+
+    .seating-area::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const currentTime = "{{ current_time }}";
+        const today = "{{ today|date:'Y-m-d' }}";
+        const closeTime = "{{ close_time|time:'H:i' }}";
+        
+        const allTimeOptions = [
+            {% for time in hour_options %}
+                "{{ time }}",
+            {% endfor %}
+        ];
+        
+        const maxBookingDate = "{{ max_booking_date|date:'Y-m-d' }}";
+        const dateInput = document.getElementById('date');
+        const startSelect = document.getElementById('start');
+        const durationSelect = document.getElementById('duration');
+        const maxAdvanceDays = {{ max_advance_days }};
+        
+        const studyroomId = {{ studyroom.id }};
+        const displayDate = document.getElementById('display-date');
+        const displayStart = document.getElementById('display-start');
+        const displayEnd = document.getElementById('display-end');
+        
+        let currentDisplayDate = displayDate ? displayDate.textContent : "{{ selected_date }}";
+        let currentDisplayStart = displayStart ? displayStart.textContent : "{{ selected_start }}";
+        let currentDisplayEnd = displayEnd ? displayEnd.textContent : "{{ selected_end }}";
+        
+
+        function isTodayClosed() {
+            const [currentHour, currentMinute] = currentTime.split(':').map(Number);
+            const [closeHour, closeMinute] = closeTime.split(':').map(Number);
+            const currentMinutes = currentHour * 60 + currentMinute;
+            const closeMinutes = closeHour * 60 + closeMinute;
+            return currentMinutes >= closeMinutes;
+        }
+        
+        function updateCurrentDisplay(date, start, end) {
+            if (displayDate) displayDate.textContent = date;
+            if (displayStart) displayStart.textContent = start;
+            if (displayEnd) displayEnd.textContent = end;
+            currentDisplayDate = date;
+            currentDisplayStart = start;
+            currentDisplayEnd = end;
+            updateSeatLinks();
+        }
+        
+        function updateSeatLinks() {
+            const seatLinks = document.querySelectorAll('.seat-btn.available');
+            seatLinks.forEach(link => {
+                const href = link.getAttribute('href');
+                if (href) {
+                    let newHref = href.replace(/date=[^&]+/, `date=${currentDisplayDate}`);
+                    newHref = newHref.replace(/start=[^&]+/, `start=${currentDisplayStart}`);
+                    newHref = newHref.replace(/end=[^&]+/, `end=${currentDisplayEnd}`);
+                    link.setAttribute('href', newHref);
+                }
+            });
+        }
+        
+        function calculateEndTime(start, duration) {
+            if (!start) {
+                console.error('开始时间为空');
+                return '00:00';
+            }
+            try {
+                const [hour, minute] = start.split(':').map(Number);
+                if (isNaN(hour) || isNaN(minute)) {
+                    console.error('开始时间格式错误:', start);
+                    return '00:00';
+                }
+                let endHour = hour + duration;
+                if (endHour >= 24) {
+                    endHour = 23;
+                }
+                return `${endHour.toString().padStart(2,'0')}:${minute.toString().padStart(2,'0')}`;
+            } catch(e) {
+                console.error('计算结束时间出错:', e);
+                return '00:00';
+            }
+        }
+        
+        function regenerateStartTimeOptions(selectedDate) {
+            if (!startSelect) return;
+            const isToday = selectedDate === today;
+            startSelect.innerHTML = '';
+            
+            let firstAvailableOption = null;
+            let selectedOption = null;
+            const currentStartValue = startSelect.getAttribute('data-current-value');
+            if (isToday && isTodayClosed()) {
+                const disabledOption = document.createElement('option');
+                disabledOption.value = '';
+                disabledOption.textContent = '自习室已关闭';
+                disabledOption.disabled = true;
+                disabledOption.selected = true;
+                startSelect.appendChild(disabledOption);
+                startSelect.setAttribute('data-current-value', '');
+                return;
+            }
+            
+            const [currentHour, currentMinute] = currentTime.split(':').map(Number);
+            const currentTimeMinutes = currentHour * 60 + currentMinute;
+            
+            for (let i = 0; i < allTimeOptions.length; i++) {
+                const timeValue = allTimeOptions[i];
+                const option = document.createElement('option');
+                option.value = timeValue;
+                option.textContent = timeValue;
+                
+                const [hour, minute] = timeValue.split(':').map(Number);
+                const optionTimeMinutes = hour * 60 + minute;
+                
+                if (isToday && optionTimeMinutes < currentTimeMinutes) {
+                    option.disabled = true;
+                    option.style.color = '#999';
+                    option.style.backgroundColor = '#f0f0f0';
+                } else {
+                    if (firstAvailableOption === null) {
+                        firstAvailableOption = option;
+                    }
+                    if (timeValue === currentStartValue) {
+                        selectedOption = option;
+                    }
+                }
+                
+                startSelect.appendChild(option);
+            }
+            
+            if (selectedOption) {
+                startSelect.value = selectedOption.value;
+            } else if (firstAvailableOption) {
+                startSelect.value = firstAvailableOption.value;
+            }
+            
+            startSelect.setAttribute('data-current-value', startSelect.value);
+        }
+        
+        function bindSeatHoverEffects() {
+            const seatBtns = document.querySelectorAll('.seat-btn.available');
+            seatBtns.forEach(btn => {
+                btn.addEventListener('mouseenter', function () {
+                    this.style.transform = 'scale(1.05)';
+                    this.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)';
+                });
+                btn.addEventListener('mouseleave', function () {
+                    this.style.transform = 'scale(1)';
+                    this.style.boxShadow = 'none';
+                });
+            });
+        }
+        
+        function refreshSeatMap() {
+            const date = dateInput.value;
+            const start = startSelect.value;
+            const duration = parseInt(durationSelect.value);
+            
+            if (date > maxBookingDate) {
+                alert(`您最多只能预约未来 ${maxAdvanceDays} 天的座位！`);
+                return;
+            }
+            
+            if (date === today && isTodayClosed()) {
+                updateTimeHint(today);
+                return;
+            }
+            
+            if (!start || start === '') {
+                alert('请选择开始时间');
+                return;
+            }
+            
+            if (date === today) {
+                const [hour, minute] = start.split(':').map(Number);
+                const [currentHour, currentMinute] = currentTime.split(':').map(Number);
+                if (hour < currentHour || (hour === currentHour && minute < currentMinute)) {
+                    alert(`今天不能选择已经过去的时间！\n当前时间: ${currentTime}`);
+                    return;
+                }
+            }
+            
+            const end = calculateEndTime(start, duration);           
+            updateCurrentDisplay(date, start, end);
+            const seatMapContainer = document.getElementById('seat-map-container');
+            if (seatMapContainer) {
+                seatMapContainer.innerHTML = '<div class="text-center py-5"><i class="fas fa-spinner fa-spin fa-3x text-primary"></i><p class="mt-3">加载座位信息...</p></div>';
+            }
+            
+            fetch(`/get-seats-ajax/${studyroomId}/?date=${date}&start=${start}&end=${end}`, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('seat-map-container').innerHTML = data.seats_html;
+                    bindSeatHoverEffects();
+                    updateSeatLinks();
+                } else {
+                    alert('加载失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('加载座位信息失败，请重试');
+            });
+        }
+        function updateTimeHint(selectedDate) {
+            const timeHint = document.getElementById('time_limit_hint');
+            if (!timeHint) return;
+            
+            const isToday = selectedDate === today;
+            if (isToday) {
+                if (isTodayClosed()) {
+                    timeHint.innerHTML = `<i class="fas fa-ban me-1 text-danger"></i> 
+                        <strong class="text-danger">自习室已关闭（${closeTime}）</strong>
+                        <span class="d-block">今天无法预约，请选择其他日期</span>`;
+                    timeHint.className = 'text-danger';
+                } else {
+                    timeHint.innerHTML = `<i class="fas fa-clock me-1"></i> 当前时间: <strong>${currentTime}</strong>
+                        <span class="d-block">只能选择之后的时间</span>`;
+                    timeHint.className = 'text-warning';
+                }
+            } else {
+                timeHint.innerHTML = `<i class="fas fa-calendar-alt me-1"></i> 未来日期可选择任意时间段`;
+                timeHint.className = 'text-muted';
+            }
+        }
+        
+        if (dateInput && maxBookingDate) {
+            dateInput.max = maxBookingDate;
+            
+            dateInput.addEventListener('change', function() {
+                const selectedDate = this.value;
+                if (selectedDate > maxBookingDate) {
+                    alert(`您最多只能预约未来 ${maxAdvanceDays} 天的座位！\n当前选择的日期超出权限范围。`);
+                    this.value = today;
+                }
+                
+                regenerateStartTimeOptions(this.value);
+                
+                updateTimeHint(this.value);
+                
+                const start = startSelect.value;
+                const duration = parseInt(durationSelect.value);
+                const end = calculateEndTime(start, duration);
+                updateCurrentDisplay(this.value, start, end);
+            });
+        }
+        
+        if (durationSelect) {
+            durationSelect.addEventListener('change', function() {
+                const date = dateInput.value;
+                const start = startSelect.value;
+                const duration = parseInt(this.value);
+                const end = calculateEndTime(start, duration);
+                updateCurrentDisplay(date, start, end);
+            });
+        }
+        
+        if (startSelect) {
+            startSelect.addEventListener('change', function() {
+                const date = dateInput.value;
+                const start = this.value;
+                const duration = parseInt(durationSelect.value);
+                const end = calculateEndTime(start, duration);
+                updateCurrentDisplay(date, start, end);
+                this.setAttribute('data-current-value', start);
+            });
+        }
+        
+        if (dateInput) {
+            regenerateStartTimeOptions(dateInput.value);
+            updateTimeHint(dateInput.value);
+            
+            const start = startSelect.value;
+            const duration = parseInt(durationSelect.value);
+            const end = calculateEndTime(start, duration);
+            updateCurrentDisplay(dateInput.value, start, end);
+            
+            refreshSeatMap();
+        }
+        
+        const checkButton = document.getElementById('check-availability');
+        if (checkButton) {
+            checkButton.addEventListener('click', function(e) {
+                e.preventDefault();
+                refreshSeatMap();
+            });
+        }
+        
+        bindSeatHoverEffects();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,178 @@
+<!-- 座位图局部模板 - 用于动态刷新座位显示 -->
+{% load static %}
+
+<div class="seat-map">
+    {% if seats %}
+    {% regroup seats by row as seat_rows %}
+    {% for row in seat_rows %}
+    <div class="seat-row mb-3">
+        <div class="seat-row-content">
+            <div class="row-seats-container">
+                <div class="row-label-container">
+                    <span class="badge bg-secondary p-2 row-label-text">第{{ row.grouper }}排</span>
+                </div>
+
+                <div class="seats-row">
+                    {% for seat in row.list %}
+                    {% if seat.column == 4 %}
+                    <div class="aisle">
+                        <div class="aisle-content">
+                            <i class="fas fa-walking"></i>
+                            <div class="small">过道</div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="seat">
+                        {% if seat.status == 'maintenance' %}
+                            <div class="seat-btn maintenance" title="维修中 - 座位 {{ seat.seat_number }}">
+                                <div class="seat-number">
+                                    <i class="fas fa-tools"></i>
+                                </div>
+                                <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                            </div>
+                        
+                        {% elif not seat.available_in_selected_time %}
+                            <div class="seat-btn unavailable" title="该座位在此时间段已被预约 - 座位 {{ seat.seat_number }}">
+                                <div class="seat-number">{{ seat.seat_number }}</div>
+                                <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                            </div>
+                        
+                        {% else %}
+                            <a href="{% url 'book_seat' seat.id %}?date={{ selected_date }}&start={{ selected_start }}&end={{ selected_end }}" 
+                               class="seat-btn available"
+                               title="座位 {{ seat.seat_number }} - 第{{ seat.row }}排第{{ seat.column }}列 - 该时间段可用">
+                                <div class="seat-number">{{ seat.seat_number }}</div>
+                                <div class="seat-position">({{ seat.row }},{{ seat.column }})</div>
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-chair fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">暂无座位信息</h4>
+        <p class="text-muted">请联系管理员添加座位</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .seat-btn {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        font-weight: bold;
+    }
+
+    .seat-btn.available {
+        background-color: #28a745;
+        border-color: #1e7e34;
+        color: white;
+        cursor: pointer;
+    }
+
+    .seat-btn.available:hover {
+        background-color: #218838;
+        transform: scale(1.05);
+        box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+        text-decoration: none;
+        color: white;
+    }
+
+    .seat-btn.unavailable {
+        background-color: #ffc107;
+        border-color: #e0a800;
+        color: #333;
+        cursor: not-allowed;
+    }
+
+    .seat-btn.maintenance {
+        background-color: #6c757d;
+        border-color: #545b62;
+        color: white;
+        cursor: not-allowed;
+    }
+
+    .seat-number {
+        font-size: 1.2em;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    .seat-position {
+        font-size: 0.7em;
+        opacity: 0.9;
+        line-height: 1;
+        margin-top: 3px;
+    }
+
+    .aisle {
+        margin: 0 10px;
+        flex-shrink: 0;
+    }
+
+    .aisle-content {
+        width: 60px;
+        height: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #dee2e6;
+        border-radius: 5px;
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .aisle-content i {
+        font-size: 1.2em;
+        margin-bottom: 3px;
+    }
+
+    .row-label-container {
+        flex-shrink: 0;
+        width: 80px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .row-label-text {
+        font-size: 1em;
+        padding: 8px 12px;
+    }
+
+    .seats-row {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 10px 0;
+        min-height: 80px;
+    }
+
+    .row-seats-container {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .seat {
+        margin: 0 5px;
+        flex-shrink: 0;
+    }
+</style>

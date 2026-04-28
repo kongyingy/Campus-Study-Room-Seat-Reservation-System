@@ -1,0 +1,164 @@
+<!-- 志愿者任务卡片 - 包含待处理举报和值班安排 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> 待处理举报
+                    {% if pending_reports_count > 0 %}
+                        <span class="badge bg-danger float-end">{{ pending_reports_count }}</span>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if pending_reports %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>自习室</th>
+                                    <th>座位</th>
+                                    <th>违规类型</th>
+                                    <th>举报时间</th>
+                                    <th>操作</th>
+                                 </thead>
+                            <tbody>
+                                {% for report in pending_reports %}
+                                <tr>
+                                    <td>{{ report.booking.study_room.name }}</td>
+                                    <td>{{ report.booking.seat.seat_number }}</td>
+                                    <td>{{ report.get_violation_type_display }}</td>
+                                    <td>{{ report.created_at|date:"m-d H:i" }}</td>
+                                    <td>
+                                        <a href="{% url 'process_violation_report' report.id %}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-search"></i> 处理
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if pending_reports_count > 5 %}
+                    <div class="text-center mt-2">
+                        <a href="{% url 'pending_reports' %}" class="btn btn-link">查看全部待处理任务 →</a>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无待处理举报</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 值班安排卡片 -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt"></i> 值班安排
+                    {% if upcoming_shifts_count > 0 %}
+                        <span class="badge bg-light text-dark float-end">{{ upcoming_shifts_count }}</span>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_shifts %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>自习室</th>
+                                    <th>时间</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                 </thead>
+                            <tbody>
+                                {% for shift in upcoming_shifts %}
+                                <tr>
+                                    <td>{{ shift.shift_date|date:"m-d" }}</td>
+                                    <td>{{ shift.study_room.name }}</td>
+                                    <td>{{ shift.start_time|time:"H:i" }}-{{ shift.end_time|time:"H:i" }}</td>
+                                    <td>
+                                        {% if shift.status == 'scheduled' %}
+                                            <span class="badge bg-info">待签到</span>
+                                        {% elif shift.status == 'checked_in' %}
+                                            <span class="badge bg-warning">值班中</span>
+                                        {% elif shift.status == 'checked_out' %}
+                                            <span class="badge bg-success">已完成</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if shift.status == 'scheduled' %}
+                                            <a href="{% url 'volunteer_shift_checkin' shift.id %}" class="btn btn-sm btn-success">
+                                                <i class="fas fa-sign-in-alt"></i> 签到
+                                            </a>
+                                        {% elif shift.status == 'checked_in' %}
+                                            <a href="{% url 'volunteer_shift_checkout' shift.id %}" class="btn btn-sm btn-danger">
+                                                <i class="fas fa-sign-out-alt"></i> 签退
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">已完成</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if upcoming_shifts_count > 3 %}
+                    <div class="text-center mt-2">
+                        <a href="{% url 'volunteer_shifts' %}" class="btn btn-link">查看全部值班 →</a>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无值班安排</p>
+                    <div class="text-center">
+                        <small class="text-muted">请联系管理员安排值班</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 志愿者特有样式 */
+    .volunteer-badge {
+        background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+
+    .pending-report-card {
+        border-left: 4px solid #e0e0e0;
+        background: #fff;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .pending-report-card:hover {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .quick-check-btn {
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+
+    .quick-check-btn:hover {
+        background: #219a52;
+        transform: translateY(-2px);
+    }
+</style>
