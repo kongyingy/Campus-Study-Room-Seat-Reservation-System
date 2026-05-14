@@ -6,12 +6,16 @@ from django.contrib.auth import login, authenticate
 from .models import StudyRoom, Seat, UserProfile
 from .forms import UserRegistrationForm, UserProfileForm, StudyRoomForm
 
+
+# ==================== 公共页面视图 ====================
+
 def home(request):
-    """首页"""
+    """首页视图"""
     return render(request, 'campus_studyroom/home.html')
 
+
 def user_login(request):
-    """用户登录"""
+    """用户登录视图 """
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
@@ -24,20 +28,23 @@ def user_login(request):
             messages.error(request, '用户名或密码错误')
     return render(request, 'campus_studyroom/auth/login.html')
 
+
 def user_logout(request):
-    """用户退出"""
+    """用户退出登录视图"""
     from django.contrib.auth import logout
     logout(request)
     messages.success(request, '已成功退出')
     return redirect('home')
 
+
 def user_register(request):
-    """用户注册"""
+    """用户注册视图 """
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
             
+            # 自动创建用户资料，设置默认值
             profile = UserProfile.objects.create(
                 user=user,
                 role='student',
@@ -48,7 +55,7 @@ def user_register(request):
                 student_id='',
                 department='',
                 school='',
-                admission_year=2022  
+                admission_year=2022  # 默认入学年份
             )
             
             messages.success(request, '注册成功！请完善个人资料。')
@@ -58,9 +65,12 @@ def user_register(request):
         form = UserRegistrationForm()
     return render(request, 'campus_studyroom/auth/register.html', {'form': form})
 
+
+
+
 @login_required
 def user_profile(request):
-    """用户个人资料管理"""
+    """用户个人资料视图"""
     profile = UserProfile.objects.get(user=request.user)
     if request.method == 'POST':
         form = UserProfileForm(request.POST, instance=profile)
@@ -72,15 +82,26 @@ def user_profile(request):
         form = UserProfileForm(instance=profile)
     return render(request, 'campus_studyroom/user/profile.html', {'form': form})
 
+
+@login_required
+def user_dashboard(request):
+    """用户个人仪表板"""
+    profile = UserProfile.objects.get(user=request.user)
+    return render(request, 'campus_studyroom/user/dashboard.html', {
+        'profile': profile,
+    })
+
+
 @login_required
 def studyroom_list(request):
-    """自习室列表"""
+    """自习室列表视图"""
     studyrooms = StudyRoom.objects.all()
     return render(request, 'campus_studyroom/studyroom/list.html', {'studyrooms': studyrooms})
 
+
 @login_required
 def seat_availability(request, studyroom_id):
-    """查看自习室座位可用性"""
+    """座位可用性视图"""
     studyroom = get_object_or_404(StudyRoom, id=studyroom_id)
     seats = Seat.objects.filter(study_room=studyroom)
     return render(request, 'campus_studyroom/studyroom/availability.html', {
@@ -88,10 +109,12 @@ def seat_availability(request, studyroom_id):
         'seats': seats
     })
 
+
+
 @login_required
 @user_passes_test(lambda u: u.userprofile.role == 'admin' or u.is_superuser)
 def approve_user(request, user_id):
-    """管理员审批用户"""
+    """管理员审批用户视图"""
     user_profile = get_object_or_404(UserProfile, id=user_id)
     if request.method == 'POST':
         user_profile.approved = True
@@ -100,10 +123,11 @@ def approve_user(request, user_id):
         return redirect('admin_dashboard')
     return render(request, 'campus_studyroom/admin/approve.html', {'user_profile': user_profile})
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def admin_dashboard(request):
-    """超级用户管理面板"""
+    """超级管理员管理面板"""
     admins = User.objects.filter(is_staff=True, is_superuser=False)
     students = UserProfile.objects.filter(role='student')
     studyrooms = StudyRoom.objects.all()
@@ -113,16 +137,17 @@ def admin_dashboard(request):
         'studyrooms': studyrooms
     })
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def create_admin_user(request):
-    """超级用户创建管理员"""
+    """创建管理员用户"""
     if request.method == 'POST':
         form = UserRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
             user.set_password(form.cleaned_data['password'])
-            user.is_staff = True
+            user.is_staff = True  
             user.save()
             UserProfile.objects.create(user=user, role='admin', approved=True)
             messages.success(request, '管理员创建成功！')
@@ -130,6 +155,7 @@ def create_admin_user(request):
     else:
         form = UserRegistrationForm()
     return render(request, 'campus_studyroom/admin/create_user.html', {'form': form})
+
 
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
@@ -149,10 +175,11 @@ def update_admin_user(request, admin_id):
         form = UserRegistrationForm(instance=admin)
     return render(request, 'campus_studyroom/admin/update_user.html', {'form': form, 'admin': admin})
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def delete_admin_user(request, admin_id):
-    """删除管理员"""
+    """删除管理员用户"""
     admin = get_object_or_404(User, id=admin_id, is_staff=True, is_superuser=False)
     if request.method == 'POST':
         admin.delete()
@@ -160,10 +187,11 @@ def delete_admin_user(request, admin_id):
         return redirect('admin_dashboard')
     return render(request, 'campus_studyroom/admin/delete_user.html', {'admin': admin})
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def create_studyroom(request):
-    """创建自习室"""
+    """创建自习室 """
     if request.method == 'POST':
         form = StudyRoomForm(request.POST)
         if form.is_valid():
@@ -174,10 +202,11 @@ def create_studyroom(request):
         form = StudyRoomForm()
     return render(request, 'campus_studyroom/admin/create_studyroom.html', {'form': form})
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def update_studyroom(request, studyroom_id):
-    """更新自习室信息"""
+    """更新自习室信息 """
     studyroom = get_object_or_404(StudyRoom, id=studyroom_id)
     if request.method == 'POST':
         form = StudyRoomForm(request.POST, instance=studyroom)
@@ -192,6 +221,7 @@ def update_studyroom(request, studyroom_id):
         'studyroom': studyroom
     })
 
+
 @login_required
 @user_passes_test(lambda u: u.is_superuser)
 def delete_studyroom(request, studyroom_id):
@@ -202,11 +232,3 @@ def delete_studyroom(request, studyroom_id):
         messages.success(request, '自习室删除成功！')
         return redirect('admin_dashboard')
     return render(request, 'campus_studyroom/admin/delete_studyroom.html', {'studyroom': studyroom})
-
-@login_required
-def user_dashboard(request):
-    """用户个人仪表板"""
-    profile = UserProfile.objects.get(user=request.user)
-    return render(request, 'campus_studyroom/user/dashboard.html', {
-        'profile': profile,
-    })

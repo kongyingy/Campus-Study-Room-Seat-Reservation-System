@@ -3,9 +3,9 @@ from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from .models import UserProfile, StudyRoom
 
-
 class UserRegistrationForm(UserCreationForm):
-    """用户注册"""
+    """用户注册表单"""
+    
     email = forms.EmailField(
         required=True,
         label='邮箱',
@@ -39,6 +39,7 @@ class UserRegistrationForm(UserCreationForm):
         }
     
     def clean_email(self):
+        """验证邮箱是否已被注册"""
         email = self.cleaned_data.get('email')
         if User.objects.filter(email=email).exists():
             raise forms.ValidationError('该邮箱已被注册')
@@ -46,6 +47,7 @@ class UserRegistrationForm(UserCreationForm):
 
 class UserLoginForm(AuthenticationForm):
     """用户登录表单"""
+    
     username = forms.CharField(
         label='用户名',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '请输入用户名'})
@@ -60,16 +62,14 @@ class UserLoginForm(AuthenticationForm):
         'inactive': '账户未激活',
     }
 
-from django import forms
-from .models import UserProfile
 
 class UserProfileForm(forms.ModelForm):
-    """用户资料表单"""
+    """用户资料表单"""  
     username = forms.CharField(
         label='用户名',
         widget=forms.TextInput(attrs={
             'class': 'form-control', 
-            'readonly': 'readonly',
+            'readonly': 'readonly',  
             'placeholder': '用户名'
         }),
         required=False
@@ -89,13 +89,13 @@ class UserProfileForm(forms.ModelForm):
         widget=forms.DateInput(
             attrs={
                 'class': 'form-control', 
-                'type': 'date',
+                'type': 'date', 
                 'placeholder': '请选择出生日期'
             },
             format='%Y-%m-%d'
         ),
         required=False,
-        input_formats=['%Y-%m-%d', '%Y/%m/%d', '%d/%m/%Y', '%m/%d/%Y', '%Y年%m月%d日']
+        input_formats=['%Y-%m-%d', '%Y/%m/%d', '%d/%m/%Y', '%m/%d/%Y', '%Y年%m月%d日']  # 支持多种日期格式
     )
     
     class Meta:
@@ -114,7 +114,7 @@ class UserProfileForm(forms.ModelForm):
             'gender': forms.Select(attrs={
                 'class': 'form-control'
             }),
-            'school': forms.Select(attrs={
+            'school': forms.Select(attrs={  # 使用下拉选择，需要在视图中提供选项
                 'class': 'form-control'
             }),
             'student_id': forms.TextInput(attrs={
@@ -157,12 +157,14 @@ class UserProfileForm(forms.ModelForm):
         }
     
     def __init__(self, *args, **kwargs):
+        """初始化表单"""
         super().__init__(*args, **kwargs)
         
         if self.instance and self.instance.user:
             self.fields['username'].initial = self.instance.user.username
             self.fields['email'].initial = self.instance.user.email
         
+        # 格式化日期字段的初始值
         if self.instance and self.instance.birth_date:
             try:
                 self.initial['birth_date'] = self.instance.birth_date.strftime('%Y-%m-%d')
@@ -173,6 +175,7 @@ class UserProfileForm(forms.ModelForm):
         """保存表单数据"""
         profile = super().save(commit=False)
         
+        # 同步更新关联User模型的邮箱
         if self.instance and self.instance.user:
             user = self.instance.user
             if 'email' in self.cleaned_data:
@@ -185,16 +188,17 @@ class UserProfileForm(forms.ModelForm):
         return profile
     
     def clean_admission_year(self):
-        """验证入学年份"""
+        """验证入学年份范围"""
         year = self.cleaned_data.get('admission_year')
         if year and (year < 2000 or year > 2030):
             raise forms.ValidationError('请输入合理的入学年份（2000-2030）')
         return year
     
     def clean_student_id(self):
-        """验证学号"""
+        """验证学号唯一性"""
         student_id = self.cleaned_data.get('student_id')
-        if student_id:  
+        if student_id:
+            # 编辑时排除自己，检查其他用户是否使用该学号
             if self.instance and self.instance.pk:
                 if UserProfile.objects.filter(student_id=student_id).exclude(pk=self.instance.pk).exists():
                     raise forms.ValidationError('该学号已被注册')
@@ -202,11 +206,9 @@ class UserProfileForm(forms.ModelForm):
                 if UserProfile.objects.filter(student_id=student_id).exists():
                     raise forms.ValidationError('该学号已被注册')
         return student_id
-    
-    
 
 class StudyRoomForm(forms.ModelForm):
-    """自习室表单"""
+    """自习室表单""" 
     class Meta:
         model = StudyRoom
         fields = ['name', 'location', 'description', 'capacity', 'open_time', 'close_time']
@@ -219,7 +221,7 @@ class StudyRoomForm(forms.ModelForm):
                 'min': 0,
                 'help_text': '0表示不限制座位数'
             }),
-            'open_time': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'open_time': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),  # HTML5时间选择器
             'close_time': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
         }
         labels = {

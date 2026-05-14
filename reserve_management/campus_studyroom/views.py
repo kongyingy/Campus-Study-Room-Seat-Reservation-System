@@ -1,3 +1,4 @@
+# 基于 MIT 协议开源项目二次开发，本人独立完成预约选座、签到签退、举报处理、信用分管理等核心功能
 from datetime import datetime, time, timedelta
 from sqlite3 import IntegrityError
 from django.utils import timezone
@@ -35,6 +36,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.views.decorators.http import require_http_methods
 from django.core.exceptions import PermissionDenied
 from django.template.loader import render_to_string
+from django.db import transaction
 from .models import (
     StudyRoom, Seat, UserProfile, Booking, ViolationReport, 
     CheckinRecord, VolunteerApplication, CreditLog, VolunteerShift  
@@ -105,11 +107,12 @@ def home(request):
         today = timezone.now().date()
         today_bookings = Booking.objects.filter(booking_date=today).count()
         context['today_bookings'] = today_bookings
-        
+        # 统计活跃用户
         one_day_ago = timezone.now() - timedelta(days=1)
         active_users = User.objects.filter(last_login__gte=one_day_ago).count()
         context['active_users'] = active_users
-        
+
+        # 推荐自习室
         studyrooms_with_seats = []
         all_studyrooms = StudyRoom.objects.filter(is_active=True)
         
@@ -151,7 +154,8 @@ def user_login(request):
             try:
                 profile = user.userprofile
                 today = timezone.localtime(timezone.now()).date()
-                
+
+                # 更新连续登录天数
                 if profile.last_login_date:
                     if profile.last_login_date == today - timedelta(days=1):
                         profile.consecutive_login_days += 1
@@ -205,8 +209,9 @@ def user_register(request):
                 messages.error(request, '该用户名已存在，请使用其他用户名')
                 return render(request, 'campus_studyroom/auth/register.html', {'form': form})
             try:
-                user = form.save()  
-                
+                user = form.save()
+
+                # 创建用户资料
                 UserProfile.objects.create(
                     user=user,
                     role='student',
@@ -220,6 +225,7 @@ def user_register(request):
                 return redirect('user_login')
                 
             except IntegrityError as e:
+                # 处理数据库唯一性冲突
                 if 'student_id' in str(e):
                     messages.error(request, f'学号 {student_id} 已被注册')
                 elif 'username' in str(e):
@@ -249,7 +255,8 @@ def student_dashboard(request):
     user_role = profile.role
 
     bookings = Booking.objects.filter(user=request.user).order_by('-created_at')[:10]
-    
+
+    # 预约统计
     total_bookings = Booking.objects.filter(user=request.user).count()
     active_bookings = Booking.objects.filter(user=request.user, status='in_use').count()
     upcoming_bookings = Booking.objects.filter(user=request.user, status='reserved').count()
@@ -260,11 +267,12 @@ def student_dashboard(request):
         user=request.user,
         booking_date=today
     ).order_by('start_time')
-    
+
+    # 今日学习时长
     today_study_bookings = Booking.objects.filter(
         user=request.user,
         booking_date=today,
-        status__in=['in_use', 'completed']
+        status__in='completed'
     )
     
     today_hours = sum(booking.duration_hours for booking in today_study_bookings)
@@ -282,7 +290,8 @@ def student_dashboard(request):
         'completed': completed_bookings,
         'today_hours': round(today_hours, 1),
     }
-    
+
+    # 本周学习时长与目标
     start_of_week = today - timedelta(days=today.weekday())
     week_bookings = Booking.objects.filter(
         user=request.user,
@@ -293,7 +302,8 @@ def student_dashboard(request):
     week_hours = sum(booking.duration_hours for booking in week_bookings)
     week_goal = 12
     week_progress = min(100, int((week_hours / week_goal) * 100)) if week_goal > 0 else 0
-    
+
+    # 举报统计
     user_reports = ViolationReport.objects.filter(reporter=request.user)
     successful_reports = user_reports.filter(status='verified').count()
     pending_count = user_reports.filter(status='pending').count()  
@@ -322,7 +332,8 @@ def student_dashboard(request):
                 status='pending',
                 booking__study_room_id__in=room_ids
             ).count()
-    
+
+    # 志愿者特有的值班信息
     if user_role == 'volunteer':
         upcoming_shifts = VolunteerShift.objects.filter(
             volunteer=request.user,
@@ -351,6 +362,8 @@ def student_dashboard(request):
                 request, 
                 f'⚠️ 您有值班未签退！值班时间：{shift.start_time}-{shift.end_time}，请及时签退。'
             )
+
+    # 封禁状态检查
     is_banned = profile.is_banned()
     ban_message = profile.get_ban_message()
 
@@ -392,13 +405,16 @@ def volunteer_check_list(request):
     user_profile = request.user.userprofile
     today = timezone.now().date()
     now = timezone.now()
+
+    # 获取志愿者负责的自习室
     if user_profile.volunteer_areas:
         room_ids = [int(id.strip()) for id in user_profile.volunteer_areas.split(',') if id.strip()]
         studyrooms = StudyRoom.objects.filter(id__in=room_ids)
     else:
         studyrooms = StudyRoom.objects.all()
         room_ids = studyrooms.values_list('id', flat=True)
-
+    
+    # 暂离超时预警
     temp_leave_warning = Booking.objects.filter(
         study_room_id__in=room_ids,
         status='temp_leave',
@@ -407,6 +423,7 @@ def volunteer_check_list(request):
         temp_leave_time__lte=now - timedelta(minutes=25) 
     ).select_related('user', 'seat', 'study_room')
     
+    # 未签到预警
     no_show_warning = Booking.objects.filter(
         study_room_id__in=room_ids,
         booking_date=today,
@@ -414,7 +431,8 @@ def volunteer_check_list(request):
         start_time__lte=now.time(),  
         check_in_time__isnull=True
     ).select_related('user', 'seat', 'study_room')
-    
+   
+    # 被举报预警
     reported_warning = ViolationReport.objects.filter(
         booking__study_room_id__in=room_ids,
         status='pending'
@@ -499,6 +517,7 @@ def volunteer_check_list(request):
     if studyroom_id:
         check_bookings = [b for b in check_bookings if str(b['study_room'].id) == studyroom_id]
     
+    # 分页
     paginator = Paginator(check_bookings, 20)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -599,6 +618,7 @@ def pending_reports(request):
     user_profile = request.user.userprofile
     user_role = user_profile.role
     
+    # 根据角色筛选可见的举报
     if user_role in ['admin', 'super_admin']:
         reports = ViolationReport.objects.filter(status='pending').order_by('-created_at')
     elif user_role == 'volunteer':
@@ -641,6 +661,7 @@ def submit_violation_report(request):
             studyroom = get_object_or_404(StudyRoom, id=studyroom_id)
             seat = get_object_or_404(Seat, id=seat_id, study_room=studyroom)
             
+            # 查找对应的预约记录
             bookings = Booking.objects.filter(
                 seat=seat,
                 booking_date=booking_date
@@ -665,6 +686,7 @@ def submit_violation_report(request):
                 messages.error(request, '您已经举报过该预约，请等待处理')
                 return redirect('submit_report_page')
             
+            # 处理其他类型的自定义标题
             final_description = description
             if violation_type == 'other' and custom_title:
                 final_description = f'【{custom_title}】{description}'
@@ -716,6 +738,7 @@ def seat_availability(request, studyroom_id):
     studyroom = get_object_or_404(StudyRoom, id=studyroom_id)
     seats = Seat.objects.filter(study_room=studyroom)
     
+    # 座位统计
     seats_available = seats.filter(status='available').count()
     seats_occupied = seats.filter(status='occupied').count()
     seats_reserved = seats.filter(status='reserved').count()
@@ -734,7 +757,8 @@ def seat_availability(request, studyroom_id):
 def select_seat(request, studyroom_id):
     """选择座位页面"""
     user_profile = request.user.userprofile
-    
+
+    # 检查用户是否可预约
     if not user_profile.can_book():
         messages.error(request, user_profile.get_ban_message())
         return redirect('student_dashboard')
@@ -748,7 +772,8 @@ def select_seat(request, studyroom_id):
     
     user_profile = request.user.userprofile
     max_advance_days = user_profile.advance_booking_days
-    
+
+    # 获取用户选择的日期和时间
     date_str = request.GET.get('date')
     start_str = request.GET.get('start')
     end_str = request.GET.get('end')
@@ -785,6 +810,7 @@ def select_seat(request, studyroom_id):
                 selected_end = end_datetime.time()
                 end_str = selected_end.strftime('%H:%M')
             
+            # 查找已冲突的座位
             conflicting_bookings = Booking.objects.filter(
                 study_room=studyroom,
                 booking_date=selected_date,
@@ -795,7 +821,8 @@ def select_seat(request, studyroom_id):
             conflicting_seat_ids = list(conflicting_bookings)
         except ValueError:
             pass
-    
+
+    # 标记座位的可选状态
     for seat in seats:
         if seat.status == 'maintenance':
             seat.display_status = 'maintenance'
@@ -874,6 +901,7 @@ def select_seat(request, studyroom_id):
     return render(request, 'campus_studyroom/booking/select_seat.html', context)
 @login_required
 def real_time_status(request, studyroom_id):
+    """实时座位状态"""
     studyroom = get_object_or_404(StudyRoom, id=studyroom_id)
     seats = Seat.objects.filter(study_room=studyroom).order_by('row', 'column')
     
@@ -899,7 +927,8 @@ def real_time_status(request, studyroom_id):
     available_count = 0
     occupied_count = len(occupied_seat_ids)
     temp_leave_count = len(temp_leave_seat_ids)
-    
+
+    # 标记每个座位的当前用户
     for seat in seats:
         seat.current_user = None
         seat.current_end_time = None
@@ -973,9 +1002,7 @@ def book_seat(request, seat_id):
             booking_date = datetime.strptime(booking_date_str, '%Y-%m-%d').date()
             start_time = datetime.strptime(start_time_str, '%H:%M').time()
             end_time = datetime.strptime(end_time_str, '%H:%M').time()
-            
-            from django.db import transaction
-            
+                        
             with transaction.atomic():
                 seat_locked = Seat.objects.select_for_update().get(id=seat.id)
                 
@@ -1054,7 +1081,8 @@ def book_seat(request, seat_id):
                     if start_time <= now:
                         messages.error(request, '今天预约不能选择已经过去的时间')
                         return redirect('select_seat', studyroom_id=seat.study_room.id)
-                
+                    
+                # 创建预约
                 booking = Booking.objects.create(
                     user=request.user,
                     seat=seat_locked,
@@ -1080,7 +1108,8 @@ def book_seat(request, seat_id):
     today = now.date()
     
     max_booking_date = today + timedelta(days=user_profile.advance_booking_days)
-    
+
+    # 生成日期按钮
     date_buttons = []
     days_range = (max_booking_date - today).days + 1
     for i in range(days_range):
@@ -1095,7 +1124,8 @@ def book_seat(request, seat_id):
             weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.weekday()]
             label = f"{date.month}月{date.day}日 {weekday}"
         date_buttons.append({'date': date, 'label': label})
-    
+
+    # 今天的最早可选开始时间
     min_start_time_for_today = None
     current_hour = now.hour
     current_minute = now.minute
@@ -1117,7 +1147,8 @@ def book_seat(request, seat_id):
     durations = [1, 2, 3, 4]
     open_time = seat.study_room.open_time if seat.study_room.open_time else time(8, 0)
     close_time = seat.study_room.close_time if seat.study_room.close_time else time(22, 0)
-    
+
+    # 计算初始时长
     initial_duration = 2  
     if initial_start and initial_end:
         try:
@@ -1184,13 +1215,15 @@ def get_available_times(request, seat_id, date_str):
         booking_date=selected_date,
         status__in=['reserved', 'in_use']
     ).values_list('start_time', 'end_time')
-    
+
+    # 转换已预约时间为分钟数
     booked_minutes = []
     for start, end in booked_slots:
         start_minutes = start.hour * 60 + start.minute
         end_minutes = end.hour * 60 + end.minute
         booked_minutes.append((start_minutes, end_minutes))
-    
+
+    # 生成可用时间段
     available_times = []
     open_minutes = open_time.hour * 60 + open_time.minute
     close_minutes = close_time.hour * 60 + close_time.minute
@@ -1206,7 +1239,8 @@ def get_available_times(request, seat_id, date_str):
             hour = minute // 60
             min = minute % 60
             available_times.append(f"{hour:02d}:{min:02d}")
-    
+
+    # 今天不能显示已过时间
     today = timezone.now().date()
     if selected_date == today:
         now = timezone.now()
@@ -1242,6 +1276,7 @@ def check_time_availability(request, seat_id):
     except ValueError:
         return JsonResponse({'error': '时间格式错误'}, status=400)
     
+    # 检查是否有冲突预约
     conflicting_bookings = Booking.objects.filter(
         seat=seat,
         booking_date=selected_date,
@@ -1251,8 +1286,7 @@ def check_time_availability(request, seat_id):
     ).exists()
     
     open_time = seat.study_room.open_time if seat.study_room.open_time else time(8, 0)
-    close_time = seat.study_room.close_time if seat.study_room.close_time else time(22, 0)
-    
+    close_time = seat.study_room.close_time if seat.study_room.close_time else time(22, 0)   
     is_within_hours = start_time >= open_time and end_time <= close_time
     
     start_datetime = datetime.combine(selected_date, start_time)
@@ -1313,7 +1347,7 @@ def cancel_booking(request, booking_id):
             messages.error(request, f'预约开始前10分钟内不能取消，请在预约开始时间前10分钟以上取消')
         else:
             user_profile = request.user.userprofile
-            user_profile.deduct_credit(20, f'预约未到 - {booking.booking_date} {booking.start_time}', booking)
+            user_profile.deduct_credit(10, f'预约未到 - {booking.booking_date} {booking.start_time}', booking)
             booking.status = 'no_show'
             booking.save()
             booking.seat.status = 'available'
@@ -1333,7 +1367,8 @@ def check_in(request, booking_id):
 
     today = now.date()
     current_time = now.time()
-    
+
+    # 检查座位是否被别人占用
     conflicting_usage = Booking.objects.filter(
         seat=booking.seat,
         booking_date=today,
@@ -1351,6 +1386,7 @@ def check_in(request, booking_id):
         )
         return redirect('student_dashboard')
     
+    # 签到时间窗口：
     booking_datetime = timezone.make_aware(
         datetime.combine(booking.booking_date, booking.start_time)
     )
@@ -1417,6 +1453,7 @@ def check_in(request, booking_id):
                     user_lng = float(frontend_lng)
                     virtual_strategy = request.POST.get('virtual_strategy', 'frontend_generated')
                 else:
+                    # 自动生成虚拟位置
                     try:
                         if hasattr(studyroom, 'generate_virtual_position') and callable(studyroom.generate_virtual_position):
                             virtual_position = studyroom.generate_virtual_position()
@@ -1462,6 +1499,7 @@ def check_in(request, booking_id):
                     'now': now
                 })
             
+            # 计算距离并验证
             distance = None
             if studyroom.latitude and studyroom.longitude:
                 distance = calculate_distance_meters(
@@ -1481,7 +1519,8 @@ def check_in(request, booking_id):
                         'can_check_in': checkin_start <= now <= checkin_end and not booking.check_in_time,
                         'now': now
                     })
-            
+                
+            # 创建签到记录
             checkin_record = CheckinRecord.objects.create(
                 booking=booking,
                 user=request.user,
@@ -1535,6 +1574,7 @@ def check_in(request, booking_id):
             user_profile.last_use_date = today
             user_profile.save()
 
+            # 更新预约记录
             booking.check_in_time = now
             booking.check_in_latitude = user_lat
             booking.check_in_longitude = user_lng
@@ -1884,6 +1924,20 @@ def process_violation_report(request, report_id):
     report = get_object_or_404(ViolationReport, id=report_id)
     user_profile = request.user.userprofile
     
+    # 判断是处理模式还是查看模式
+    is_processing = report.status == 'pending'
+
+    # ========== 只有处理模式才拦截涉及自己的举报 ==========
+    if is_processing:
+        if request.user == report.reporter:
+            messages.error(request, '您不能处理自己发起的举报')
+            return redirect('pending_reports')
+        
+        if request.user == report.offender:
+            messages.error(request, '您不能处理自己被举报的案件')
+            return redirect('pending_reports')
+    # ====================================================
+    
     violation_points = {
         'no_show': 10,
         'late_checkin': 5,
@@ -1894,16 +1948,20 @@ def process_violation_report(request, report_id):
         'other': 5,
     }
 
-    if user_profile.role == 'volunteer':
-        if user_profile.volunteer_areas:
-            room_ids = [int(id.strip()) for id in user_profile.volunteer_areas.split(',') if id.strip()]
-            if report.booking.study_room.id not in room_ids:
-                messages.error(request, '您无权处理此区域的举报')
-                return redirect('pending_reports')
-    elif user_profile.role not in ['admin', 'super_admin']:
-        messages.error(request, '您没有权限处理举报')
-        return redirect('user_dashboard')
+    # ========== 只有处理模式才检查区域权限 ==========
+    if is_processing:
+        if user_profile.role == 'volunteer':
+            if user_profile.volunteer_areas:
+                room_ids = [int(id.strip()) for id in user_profile.volunteer_areas.split(',') if id.strip()]
+                if report.booking.study_room.id not in room_ids:
+                    messages.error(request, '您无权处理此区域的举报')
+                    return redirect('pending_reports')
+        elif user_profile.role not in ['admin', 'super_admin']:
+            messages.error(request, '您没有权限处理举报')
+            return redirect('user_dashboard')
+    # ==================================================
     
+    # 如果已经处理过，直接进入查看模式
     if report.status in ['verified', 'rejected']:
         return render(request, 'campus_studyroom/volunteer/view_report.html', {
             'report': report,
@@ -1990,6 +2048,8 @@ def process_violation_report(request, report_id):
         'points': violation_points.get(report.violation_type, 5),
         'user_role': user_profile.role,
     })
+
+
 @login_required
 @role_required(['volunteer', 'admin', 'super_admin'])
 def processed_reports(request):

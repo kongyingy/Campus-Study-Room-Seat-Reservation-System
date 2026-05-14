@@ -1,3 +1,4 @@
+# 基于 MIT 协议开源项目二次开发，本人独立完成信用分、封禁、志愿者等模型字段
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -9,8 +10,8 @@ import random
 import math
 
 
-
 class StudyRoom(models.Model):
+    """自习室模型"""
     name = models.CharField(max_length=100, verbose_name='自习室名称')
     location = models.CharField(max_length=200, verbose_name='位置描述')
     description = models.TextField(verbose_name='描述', blank=True)
@@ -25,6 +26,7 @@ class StudyRoom(models.Model):
     close_time = models.TimeField(verbose_name='关闭时间', default=time(22, 0))
     is_active = models.BooleanField(verbose_name='是否启用', default=True)
     
+    # 实际位置坐标
     latitude = models.FloatField(
         null=True, 
         blank=True, 
@@ -43,6 +45,7 @@ class StudyRoom(models.Model):
         help_text='允许签到的最大距离（实际使用时）'
     )
     
+    # 虚拟签到设置
     allow_virtual_checkin = models.BooleanField(
         verbose_name='允许虚拟签到',
         default=True,
@@ -92,13 +95,14 @@ class StudyRoom(models.Model):
         return self.latitude is not None and self.longitude is not None
     
     def generate_virtual_position(self):
-        """生成虚拟签到位置"""
+        """生成虚拟签到位置 - 根据策略返回模拟坐标"""
         if not self.has_coordinates():
             return None
         
-        EARTH_RADIUS = 6371000
+        EARTH_RADIUS = 6371000  # 地球半径（米）
         
         if self.virtual_position_strategy == 'random_in_radius':
+            # 在半径内随机生成位置
             angle = random.uniform(0, 2 * math.pi)
             distance = random.uniform(1, self.checkin_radius * 0.8)
             
@@ -111,6 +115,7 @@ class StudyRoom(models.Model):
             return virtual_lat, virtual_lng, distance
             
         elif self.virtual_position_strategy == 'fixed_nearby':
+            # 固定偏移30米
             offset_meters = 30
             lat_offset = (offset_meters / EARTH_RADIUS) * (180 / math.pi)
             lng_offset = (offset_meters / EARTH_RADIUS) * (180 / math.pi) / math.cos(self.latitude * math.pi / 180)
@@ -121,6 +126,7 @@ class StudyRoom(models.Model):
             return virtual_lat, virtual_lng, offset_meters
             
         elif self.virtual_position_strategy == 'exact_location':
+            # 精确位置
             return self.latitude, self.longitude, 0.0
             
         return None
@@ -134,7 +140,7 @@ class StudyRoom(models.Model):
 
 
 class CheckinRecord(models.Model):
-    """签到记录"""
+    """签到记录 """
     booking = models.ForeignKey(
         'Booking',
         on_delete=models.CASCADE,
@@ -152,6 +158,7 @@ class CheckinRecord(models.Model):
         verbose_name='自习室'
     )
     
+    # 签到位置坐标
     checkin_latitude = models.FloatField(
         null=True,
         blank=True,
@@ -208,7 +215,7 @@ class CheckinRecord(models.Model):
         return f"{self.user.username} - {self.studyroom.name} - {self.checkin_time}"
     
     def calculate_distance(self):
-        """计算签到位置与自习室的距离（米）"""
+        """使用Haversine公式计算签到位置与自习室的距离（米）"""
         if not all([self.checkin_latitude, self.checkin_longitude, 
                    self.studyroom.latitude, self.studyroom.longitude]):
             return None
@@ -224,7 +231,7 @@ class CheckinRecord(models.Model):
         dlat = lat2 - lat1
         a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
         c = 2 * atan2(sqrt(a), sqrt(1-a))
-        radius = 6371000
+        radius = 6371000  # 地球半径（米）
         
         return c * radius
     
@@ -233,7 +240,7 @@ class CheckinRecord(models.Model):
         return self.checkin_type == 'virtual'
     
     def get_position_description(self):
-        """获取位置描述"""
+        """获取位置描述文本"""
         if self.checkin_type == 'virtual':
             strategy_display = self.virtual_position_strategy
             if self.virtual_position_strategy == 'fixed_nearby':
@@ -261,9 +268,8 @@ class CheckinRecord(models.Model):
         strategies = dict(StudyRoom.VIRTUAL_POSITION_CHOICES)
         return strategies.get(self.virtual_position_strategy, self.virtual_position_strategy)
 
-
 class Seat(models.Model):
-    """座位模型"""
+    """座位模型 """
     STATUS_CHOICES = [
         ('available', '可用'),
         ('occupied', '已占用'),
@@ -322,15 +328,17 @@ class UserProfile(models.Model):
         ('黄冈师范学院', '黄冈师范学院'),
         ('其他学校', '其他学校'),
     ]
-    
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name='用户账户')
-    
+   
+    # 基本信息
     real_name = models.CharField(max_length=50, verbose_name='真实姓名', blank=True, default='')
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, default='male', verbose_name='性别')
     birth_date = models.DateField(null=True, blank=True, verbose_name='出生日期')
     
     @property
     def age(self):
+        """计算年龄"""
         if self.birth_date:
             today = date.today()
             return today.year - self.birth_date.year - (
@@ -338,6 +346,7 @@ class UserProfile(models.Model):
             )
         return None
     
+    # 教育信息
     school = models.CharField(max_length=100, choices=SCHOOL_CHOICES, default='黄冈师范学院', verbose_name='学校')
     student_id = models.CharField(max_length=20, unique=True, verbose_name='学号', blank=True, null=True)
     department = models.CharField(max_length=100, verbose_name='院系', blank=True, default='')
@@ -347,39 +356,47 @@ class UserProfile(models.Model):
     phone = models.CharField(max_length=15, verbose_name='手机号码', blank=True, default='')
     email = models.EmailField(blank=True, verbose_name='电子邮箱')
     
+    # 角色与权限
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student', verbose_name='用户角色')
     approved = models.BooleanField(default=True, verbose_name='已激活')
     credit_score = models.IntegerField(default=100, verbose_name='信用分')
     total_violations = models.IntegerField(default=0, verbose_name='违规次数')
     successful_reports = models.IntegerField(default=0, verbose_name='成功举报次数')
     
+    # 志愿者相关
     volunteer_hours = models.IntegerField(default=0, verbose_name='志愿服务时长')
     volunteer_areas = models.CharField(max_length=200, blank=True, verbose_name='负责区域', 
                                        help_text='可管理的自习室ID，多个用逗号分隔')
     
+    # 预约权限
     advance_booking_days = models.IntegerField(
         default=7, 
         verbose_name='可提前预约天数',
         help_text='普通用户7天，志愿者可设为14天'
     )
     
+    # 封禁信息
     ban_until = models.DateField(null=True, blank=True, verbose_name='禁止预约截止日期')
     ban_reason = models.CharField(max_length=200, blank=True, default='', verbose_name='封禁原因')
     ban_count = models.IntegerField(default=0, verbose_name='累计封禁次数')
     permanent_ban = models.BooleanField(default=False, verbose_name='是否永久封禁')
     
+    # 连续使用统计
     consecutive_days = models.IntegerField(default=0, verbose_name='连续使用天数')
     last_use_date = models.DateField(null=True, blank=True, verbose_name='最后使用日期')
     
+    # 登录统计
     last_login_date = models.DateField(null=True, blank=True, verbose_name='最后登录日期')
     consecutive_login_days = models.IntegerField(default=0, verbose_name='连续登录天数')
     
+    # 根据角色自动分配
     can_manage_studyrooms = models.BooleanField(default=False, verbose_name='可管理自习室')
     can_manage_users = models.BooleanField(default=False, verbose_name='可管理用户')
     can_manage_reports = models.BooleanField(default=False, verbose_name='可处理举报')
     can_view_statistics = models.BooleanField(default=False, verbose_name='可查看统计')
     can_manage_volunteers = models.BooleanField(default=False, verbose_name='可管理志愿者')
     
+    # 时间戳
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
     
@@ -420,11 +437,12 @@ class UserProfile(models.Model):
         return None
     
     def add_credit(self, points, reason, booking=None):
-        """增加信用分"""
+        """增加信用分，并自动解除封禁"""
         old_score = self.credit_score
         self.credit_score += points
         self.save()
         
+        # 信用分恢复到10分以上时自动解除封禁
         if self.credit_score >= 10 and self.ban_until and self.ban_until > timezone.now().date():
             self.ban_until = None
             self.ban_reason = ''
@@ -440,7 +458,7 @@ class UserProfile(models.Model):
         )
     
     def deduct_credit(self, points, reason, booking=None):
-        """扣除信用分"""
+        """扣除信用分，并自动触发封禁"""
         old_score = self.credit_score
         self.credit_score = max(0, self.credit_score - points)
         self.save()
@@ -460,10 +478,12 @@ class UserProfile(models.Model):
         from django.utils import timezone
         from datetime import timedelta
         
+        # 信用分低于10分时自动封禁
         if not self.ban_until and self.credit_score < 10:
             self.ban_count += 1
             self.save()
             
+            # 第3次封禁起封禁30天，否则封禁7天
             if self.ban_count >= 3:
                 self.ban_until = timezone.now().date() + timedelta(days=30)
                 self.ban_reason = f'第{self.ban_count}次封禁，信用分低于10分（{self.credit_score}分），封禁30天'
@@ -492,10 +512,11 @@ class UserProfile(models.Model):
                 )
     
     def save(self, *args, **kwargs):
-        """根据角色自动设置权限"""
+        """保存时根据角色自动设置权限"""
         if self.role == 'volunteer' and not self.pk:
             self.advance_booking_days = 14
         
+        # 超级管理员：全部权限
         if self.role == 'super_admin':
             self.can_manage_studyrooms = True
             self.can_manage_users = True
@@ -503,6 +524,7 @@ class UserProfile(models.Model):
             self.can_view_statistics = True
             self.can_manage_volunteers = True
             
+        # 普通管理员：自习室管理、举报处理、查看统计
         elif self.role == 'admin':
             self.can_manage_studyrooms = True
             self.can_manage_users = False
@@ -510,6 +532,7 @@ class UserProfile(models.Model):
             self.can_view_statistics = True
             self.can_manage_volunteers = False
             
+        # 志愿者：举报处理权限
         elif self.role == 'volunteer':
             self.can_manage_studyrooms = False
             self.can_manage_users = False
@@ -517,6 +540,7 @@ class UserProfile(models.Model):
             self.can_view_statistics = False
             self.can_manage_volunteers = False
             
+        # 普通学生：无任何管理权限
         else: 
             self.can_manage_studyrooms = False
             self.can_manage_users = False
@@ -526,6 +550,7 @@ class UserProfile(models.Model):
             
         super().save(*args, **kwargs)
         
+
 class CreditLog(models.Model):
     """信用分变动日志"""
     user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name='用户')
@@ -546,7 +571,7 @@ class CreditLog(models.Model):
 
 
 class Booking(models.Model):
-    """预约记录模型"""
+    """预约记录模型 - 管理用户的座位预约"""
     STATUS_CHOICES = [
         ('reserved', '已预约'),
         ('in_use', '使用中'),
@@ -557,17 +582,19 @@ class Booking(models.Model):
     ]
     
     COMPLETION_REASON_CHOICES = [
-    ('normal', '正常完成'),
-    ('no_show', '预约未到'),
-    ('temp_leave_timeout', '暂离超时'),
-    ('checkout_timeout', '超时未签退'),
-    ('early_checkout', '早退'),
-    ('violation', '违规强制结束'), 
-]
+        ('normal', '正常完成'),
+        ('no_show', '预约未到'),
+        ('temp_leave_timeout', '暂离超时'),
+        ('checkout_timeout', '超时未签退'),
+        ('early_checkout', '早退'),
+        ('violation', '违规强制结束'), 
+    ]
     
     user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name='用户')
     seat = models.ForeignKey(Seat, on_delete=models.CASCADE, verbose_name='座位')
     study_room = models.ForeignKey(StudyRoom, on_delete=models.CASCADE, verbose_name='自习室')
+    
+    # 签到位置信息
     check_in_latitude = models.FloatField(null=True, blank=True, verbose_name='签到纬度')
     check_in_longitude = models.FloatField(null=True, blank=True, verbose_name='签到经度')
     check_in_location_name = models.CharField(
@@ -593,6 +620,7 @@ class Booking(models.Model):
     temp_leave_time = models.DateTimeField(null=True, blank=True, verbose_name='暂离开始时间')
     temp_leave_count = models.IntegerField(default=0, verbose_name='暂离次数')
     
+
     completion_reason = models.CharField(
         max_length=50, 
         choices=COMPLETION_REASON_CHOICES, 
@@ -629,8 +657,9 @@ class Booking(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.seat.seat_number} - {self.booking_date}"
 
+
 class ViolationReport(models.Model):
-    """违规举报模型"""
+    """违规举报模型 """
     VIOLATION_TYPES = [
         ('no_show', '预约未到'),
         ('late_checkin', '迟到'),
@@ -711,31 +740,29 @@ class ViolationReport(models.Model):
             return f"{self.reporter.username} 举报 {self.offender.username} - 其他违规（{self.custom_title}）"
         return f"{self.reporter.username} 举报 {self.offender.username} - {self.get_violation_type_display()}"
 
-
 CREDIT_RULES = {
-    'no_show': -20,           
-    'late_checkin': -10,      
-    'early_checkout': -5,    
-    'damage': -50,          
-    'other': -5,            
-    'successful_report': 5, 
-    'continuous_use': 1,    
-    'checkin_success': 5,    
-    'checkout_success': 3,   
-    'volunteer_service': 15,  
+    'no_show': -20,           # 预约未到
+    'late_checkin': -10,      # 迟到
+    'early_checkout': -5,     # 早退
+    'damage': -50,            # 损坏公物
+    'other': -5,              # 其他违规
+    'successful_report': 5,   # 成功举报
+    'continuous_use': 1,      # 连续使用奖励
+    'checkin_success': 5,     # 成功签到奖励
+    'checkout_success': 3,    # 成功签退奖励
+    'volunteer_service': 15,  # 志愿服务奖励
 }
-
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
-    """创建用户时自动创建用户资料"""
+    """用户创建时自动创建对应的UserProfile"""
     if created:
         UserProfile.objects.create(user=instance)
 
 
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
-    """保存用户时自动保存用户资料"""
+    """用户保存时同步保存UserProfile"""
     try:
         instance.userprofile.save()
     except UserProfile.DoesNotExist:
@@ -744,7 +771,7 @@ def save_user_profile(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Booking)
 def update_seat_status_on_booking_change(sender, instance, **kwargs):
-    """当预约状态改变时，自动更新座位状态"""
+    """预约状态变更时自动更新座位状态"""
     seat = instance.seat
     
     if instance.status == 'cancelled':
@@ -763,7 +790,7 @@ def update_seat_status_on_booking_change(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Booking)
 def check_booking_violation(sender, instance, **kwargs):
-    """检查预约是否违规"""
+    """自动检测预约违规（预约完成但无签到记录）"""
     if instance.status == 'completed' and not instance.actual_checkin_time:
         from django.contrib.auth.models import User
         system_user, _ = User.objects.get_or_create(
@@ -791,7 +818,7 @@ def check_booking_violation(sender, instance, **kwargs):
 
 
 class VolunteerApplication(models.Model):
-    """志愿者申请表"""
+    """志愿者申请表 """
     STATUS_CHOICES = [
         ('pending', '待审核'),
         ('approved', '已通过'),
@@ -835,14 +862,15 @@ class VolunteerApplication(models.Model):
         return f"{self.user.username} - {self.get_status_display()}"
     
     def get_status_badge(self):
-        """获取状态徽章样式"""
+        """获取状态徽章CSS类"""
         badges = {
             'pending': 'bg-warning',
             'approved': 'bg-success',
             'rejected': 'bg-danger',
         }
         return badges.get(self.status, 'bg-secondary')
-    
+
+
 class VolunteerShift(models.Model):
     """志愿者值班表"""
     SHIFT_STATUS = [
@@ -875,7 +903,7 @@ class VolunteerShift(models.Model):
     
     @property
     def duration_hours(self):
-        """计算值班时长"""
+        """计算值班时长（小时）"""
         from datetime import datetime
         start = datetime.combine(self.shift_date, self.start_time)
         end = datetime.combine(self.shift_date, self.end_time)
@@ -889,12 +917,13 @@ class VolunteerShift(models.Model):
         self.save()
     
     def check_out(self):
-        """值班签退"""
+        """值班签退 - 自动增加志愿服务时长和信用分"""
         from django.utils import timezone
         self.check_out_time = timezone.now()
         self.status = 'checked_out'
         self.save()
         
+        # 签退后奖励信用分和志愿服务时长
         profile = self.volunteer.userprofile
         profile.add_credit(15, f'志愿服务 - {self.shift_date} {self.start_time}-{self.end_time}', None)
         profile.volunteer_hours += self.duration_hours

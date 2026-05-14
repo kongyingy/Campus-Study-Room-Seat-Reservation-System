@@ -1,5 +1,3 @@
-# D:\ky\lunwen\sj\Campus-Study-Room-Seat-Reservation-System\reserve_management\campus_studyroom\management\commands\handle_timeout_bookings.py
-
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import datetime, timedelta

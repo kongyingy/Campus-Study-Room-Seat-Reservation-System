@@ -1,3 +1,4 @@
+# 基于 MIT 协议开源项目二次开发，本人独立完成自定义管理后台顺序、批量创建座位、位置管理、举报和信用分等功能
 from datetime import timezone
 from django.contrib.admin import AdminSite
 from django.contrib.auth.models import User, Group
@@ -19,17 +20,14 @@ from datetime import datetime
 import sys
 
 
-
-# ==================== 自定义 AdminSite ====================
 class CustomAdminSite(AdminSite):
+    """自定义管理顺序"""
     site_header = '校园自习室管理系统'
     site_title = '校园自习室管理系统'
     index_title = '管理后台'
     
     def get_app_list(self, request):
-        """
-        自定义应用列表顺序
-        """
+        """自定义应用列表顺序"""
         app_list = super().get_app_list(request)
         
         model_order = [
@@ -60,9 +58,10 @@ admin_site = CustomAdminSite(name='myadmin')
 admin_site.register(User)
 admin_site.register(Group)
 
-# ==================== 1. 用户资料管理 ====================
+
 @admin.register(UserProfile, site=admin_site)
 class UserProfileAdmin(admin.ModelAdmin):
+    """用户资料管理"""
     list_display = ('user', 'real_name', 'student_id', 'role', 'school', 'department', 
                     'approved', 'credit_score', 'ban_count', 'permanent_ban', 'consecutive_login_days', 'user_info')
     list_filter = ('role', 'school', 'approved', 'permanent_ban')
@@ -156,12 +155,13 @@ class UserProfileAdmin(admin.ModelAdmin):
         self.message_user(request, f'✅ 已解禁 {count} 个永久封禁用户')
     unban_permanent.short_description = "解禁选中的永久封禁用户"
 
-# ==================== 2. 自习室管理 ====================
+
 @admin.register(StudyRoom, site=admin_site)
 class StudyRoomAdmin(admin.ModelAdmin):
+    """自习室管理"""
     list_display = (
         'name', 'location', 'is_active', 'capacity', 'allow_virtual_checkin',
-        'location_status_with_coords', 'virtual_checkin_status',  'location_actions'
+        'location_status_with_coords', 'virtual_checkin_status', 'location_actions'
     )
     search_fields = ('name', 'location')
     list_filter = ('location', 'is_active', 'allow_virtual_checkin')
@@ -203,7 +203,6 @@ class StudyRoomAdmin(admin.ModelAdmin):
         )
     location_actions.short_description = '操作'
     
-
     def virtual_checkin_status(self, obj):
         """虚拟签到状态"""
         if obj.allow_virtual_checkin:
@@ -349,7 +348,7 @@ class StudyRoomAdmin(admin.ModelAdmin):
                                 f'容量上限为 {capacity} 个座位，'
                                 f'您尝试再创建 {new_seats_count} 个座位，'
                                 f'将超出容量 {total_after_create - capacity} 个。\n'
-                                f'建议：勾选“清空现有座位”后重试，或减少创建数量。'
+                                f'建议：勾选"清空现有座位"后重试，或减少创建数量。'
                             )
                             return redirect(f'/admin/campus_studyroom/seat/?study_room__id__exact={studyroom.id}')
                 if clear_existing:
@@ -576,9 +575,9 @@ class StudyRoomAdmin(admin.ModelAdmin):
         return super().changelist_view(request, extra_context=extra_context)
 
 
-# ==================== 3. 座位管理 ====================
 @admin.register(Seat, site=admin_site)
 class SeatAdmin(admin.ModelAdmin):
+    """座位管理"""
     list_display = ('seat_number', 'study_room', 'status', 'row', 'column', 'position_display')
     list_filter = ('study_room', 'status')
     search_fields = ('seat_number', 'study_room__name')
@@ -604,9 +603,10 @@ class SeatAdmin(admin.ModelAdmin):
     mark_as_maintenance.short_description = "标记为维修"
 
 
-# ==================== 4. 预约记录管理 ====================
+
 @admin.register(Booking, site=admin_site)
 class BookingAdmin(admin.ModelAdmin):
+    """预约记录管理"""
     list_display = ('user', 'seat', 'study_room', 'booking_date', 'start_time', 'end_time', 'status', 'duration')
     list_filter = ('status', 'booking_date', 'study_room')
     search_fields = ('user__username', 'seat__seat_number')
@@ -632,9 +632,9 @@ class BookingAdmin(admin.ModelAdmin):
     complete_bookings.short_description = "标记完成"
 
 
-# ==================== 5. 签到记录管理 ====================
 @admin.register(CheckinRecord, site=admin_site)
 class CheckinRecordAdmin(admin.ModelAdmin):
+    """签到记录管理"""
     list_display = ('id', 'user', 'studyroom', 'checkin_time', 'checkin_type', 'is_success', 'distance_display')
     list_filter = ('checkin_type', 'is_success', 'checkin_time')
     search_fields = ('user__username', 'studyroom__name', 'notes')
@@ -669,9 +669,9 @@ class CheckinRecordAdmin(admin.ModelAdmin):
         return False
 
 
-# ==================== 6. 违规举报管理 ====================
 @admin.register(ViolationReport, site=admin_site)
 class ViolationReportAdmin(admin.ModelAdmin):
+    """违规举报管理"""
     list_display = ('id', 'reporter', 'offender', 'violation_type', 'status', 'created_at')
     list_filter = ('status', 'violation_type', 'created_at')
     search_fields = ('reporter__username', 'offender__username', 'description')
@@ -704,7 +704,7 @@ class ViolationReportAdmin(admin.ModelAdmin):
     mark_as_rejected.short_description = "标记为已驳回"
 
 
-# ==================== 7. 信用分变动日志管理 ====================
+
 class UserFilter(admin.SimpleListFilter):
     title = '用户'
     parameter_name = 'user'
@@ -720,8 +720,9 @@ class UserFilter(admin.SimpleListFilter):
 
 @admin.register(CreditLog, site=admin_site)
 class CreditLogAdmin(admin.ModelAdmin):
+    """信用分变动日志"""
     list_display = ('user', 'points_change', 'reason', 'new_score', 'created_at')
-    list_filter = ('created_at', UserFilter)  # 添加用户筛选器
+    list_filter = ('created_at', UserFilter)
     search_fields = ('user__username', 'reason')
     readonly_fields = ('created_at',)
     date_hierarchy = 'created_at'
@@ -742,9 +743,11 @@ class CreditLogAdmin(admin.ModelAdmin):
     
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('user', 'booking')
-# ==================== 8. 志愿者申请管理 ====================
+
+
 @admin.register(VolunteerApplication, site=admin_site)
 class VolunteerApplicationAdmin(admin.ModelAdmin):
+    """志愿者申请管理"""
     list_display = ('user', 'real_name', 'student_id', 'department', 'status', 'created_at', 'processed_at')
     list_filter = ('status', 'created_at')
     search_fields = ('user__username', 'real_name', 'student_id', 'phone')
@@ -798,9 +801,8 @@ class VolunteerApplicationAdmin(admin.ModelAdmin):
 
 
 
-# ==================== 9. 志愿者值班管理 ====================
 class VolunteerShiftForm(forms.ModelForm):
-    """志愿者值班表单 - 自定义时间选择"""
+    """志愿者值班表单"""
     
     HOUR_CHOICES = [(f"{i:02d}", f"{i:02d}时") for i in range(0, 24)]
     MINUTE_CHOICES = [(f"{i:02d}", f"{i:02d}分") for i in range(0, 60, 15)]
@@ -833,15 +835,15 @@ class VolunteerShiftForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-
+        # 只显示已批准的志愿者
         from django.contrib.auth.models import User
         self.fields['volunteer'].queryset = User.objects.filter(
             userprofile__role='volunteer',
             userprofile__approved=True,
             is_active=True
         )
-
         
+        # 初始化时间字段的默认值
         if self.instance and self.instance.start_time:
             self.initial['start_hour'] = f"{self.instance.start_time.hour:02d}"
             self.initial['start_minute'] = f"{self.instance.start_time.minute:02d}"
@@ -905,6 +907,7 @@ class VolunteerShiftForm(forms.ModelForm):
 
 @admin.register(VolunteerShift, site=admin_site)
 class VolunteerShiftAdmin(admin.ModelAdmin):
+    """志愿者值班管理"""
     form = VolunteerShiftForm
     list_display = ('volunteer', 'study_room', 'shift_date', 'start_time', 'end_time', 
                     'status', 'check_in_time_display', 'check_out_time_display')

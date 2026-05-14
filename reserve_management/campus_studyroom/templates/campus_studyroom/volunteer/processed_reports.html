@@ -38,7 +38,7 @@
                     <td style="color: #333; vertical-align: middle;">{{ report.offender.username }}</td>
                     <td style="vertical-align: middle;">
                         <span class="badge bg-warning" style="background-color: #fff3cd !important; color: #856404; padding: 5px 10px;">
-                            预约未到
+                            {{ report.get_violation_type_display }}
                         </span>
                     </td>
                     <td style="vertical-align: middle;">
@@ -80,39 +80,60 @@
         </table>
     </div>
     
-    <!-- 分页 -->
+    <!-- 分页 - 横排一行显示 -->
     {% if reports.has_other_pages %}
-    <nav aria-label="Page navigation" class="mt-4">
-        <ul class="pagination justify-content-center">
+    <div class="d-flex justify-content-center mt-4">
+        <ul class="pagination pagination-sm mb-0" style="display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding-left: 0;">
             {% if reports.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ reports.previous_page_number }}">
-                    上一页
-                </a>
+            <li style="display: inline-block;">
+                <a class="page-link" href="?page=1">&laquo; 首页</a>
+            </li>
+            <li style="display: inline-block;">
+                <a class="page-link" href="?page={{ reports.previous_page_number }}">上一页</a>
+            </li>
+            {% else %}
+            <li style="display: inline-block;">
+                <span class="page-link disabled">&laquo; 首页</span>
+            </li>
+            <li style="display: inline-block;">
+                <span class="page-link disabled">上一页</span>
             </li>
             {% endif %}
             
             {% for num in reports.paginator.page_range %}
                 {% if reports.number == num %}
-                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-                {% elif num > reports.number|add:'-3' and num < reports.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}">
-                        {{ num }}
-                    </a>
+                <li style="display: inline-block;">
+                    <span class="page-link active bg-primary text-white" style="border-color: #b2adfa;">{{ num }}</span>
+                </li>
+                {% elif num > reports.number|add:'-5' and num < reports.number|add:'5' %}
+                <li style="display: inline-block;">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
                 </li>
                 {% endif %}
             {% endfor %}
             
             {% if reports.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ reports.next_page_number }}">
-                    下一页
-                </a>
+            <li style="display: inline-block;">
+                <a class="page-link" href="?page={{ reports.next_page_number }}">下一页</a>
+            </li>
+            <li style="display: inline-block;">
+                <a class="page-link" href="?page={{ reports.paginator.num_pages }}">末页 &raquo;</a>
+            </li>
+            {% else %}
+            <li style="display: inline-block;">
+                <span class="page-link disabled">下一页</span>
+            </li>
+            <li style="display: inline-block;">
+                <span class="page-link disabled">末页 &raquo;</span>
             </li>
             {% endif %}
         </ul>
-    </nav>
+    </div>
+    
+    <!-- 显示当前页/总页数 -->
+    <div class="text-center text-muted small mt-2">
+        第 {{ reports.number }} / {{ reports.paginator.num_pages }} 页，共 {{ reports.paginator.count }} 条记录
+    </div>
     {% endif %}
     
     {% else %}
@@ -143,6 +164,24 @@
     
     .btn-outline-primary:hover {
         background-color: #3498db;
+        color: white;
+    }
+    
+    /* 分页样式 */
+    .pagination {
+        margin-bottom: 0;
+    }
+    
+    .page-link.disabled {
+        color: #6c757d;
+        pointer-events: none;
+        background-color: #fff;
+        border-color: #dee2e6;
+    }
+    
+    .page-link.active {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
         color: white;
     }
 </style>

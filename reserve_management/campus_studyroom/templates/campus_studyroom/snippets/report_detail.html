@@ -115,8 +115,26 @@
         </div>
         {% endif %}
 
-        <!-- 处理表单（仅处理模式显示） -->
+        <!-- ========== 处理表单（仅处理模式显示） ========== -->
         {% if mode == 'process' and report.status == 'pending' %}
+        
+        <!-- 新增：检查当前用户是否涉及此举报 -->
+        {% if request.user == report.reporter or request.user == report.offender %}
+        
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            <strong>无法处理此举报</strong><br>
+            您不能处理与自己相关的举报（不能处理自己发起或被举报的案件）。
+        </div>
+        
+        <div class="d-flex justify-content-between">
+            <a href="{% url 'pending_reports' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> 返回列表
+            </a>
+        </div>
+        
+        {% else %}
+        
         <form method="post">
             {% csrf_token %}
             <div class="mb-3">
@@ -162,6 +180,10 @@
                 </button>
             </div>
         </form>
+        
+        {% endif %}
+        <!-- 权限判断结束 -->
+        
         {% endif %}
 
         <!-- 查看模式的返回按钮 -->
