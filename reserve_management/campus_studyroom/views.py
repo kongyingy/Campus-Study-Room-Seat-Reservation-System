@@ -1548,13 +1548,15 @@ def check_in(request, booking_id):
                 messages.success(request, f'签到成功！获得5信用分。当前信用分: {user_profile.credit_score}')
             elif late_minutes <= 10:
                 user_profile.deduct_credit(2, f'轻微迟到 - 迟到{late_minutes:.1f}分钟', booking)
-                messages.warning(request, f'您迟到了{int(late_minutes)}分钟，扣除2信用分。当前信用分: {user_profile.credit_score}')
+                messages.warning(request, f'您迟到了{late_minutes:.1f}分钟，扣除2信用分。当前信用分: {user_profile.credit_score}')
+
             elif late_minutes <= 20:
                 user_profile.deduct_credit(3, f'迟到 - 迟到{late_minutes:.1f}分钟', booking)
-                messages.warning(request, f'您迟到了{int(late_minutes)}分钟，扣除3信用分。当前信用分: {user_profile.credit_score}')
+                messages.warning(request, f'您迟到了{late_minutes:.1f}分钟，扣除3信用分。当前信用分: {user_profile.credit_score}')
+
             elif late_minutes <= 30:
                 user_profile.deduct_credit(5, f'严重迟到 - 迟到{late_minutes:.1f}分钟', booking)
-                messages.warning(request, f'您迟到了{int(late_minutes)}分钟，扣除5信用分。当前信用分: {user_profile.credit_score}')
+                messages.warning(request, f'您迟到了{late_minutes:.1f}分钟，扣除5信用分。当前信用分: {user_profile.credit_score}')
             
             today = now.date()
             if user_profile.last_use_date:
